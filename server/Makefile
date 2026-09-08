@@ -1,7 +1,5 @@
 MODULE := github.com/kdimtricp/setlog/server
 
-export DSN
-
 .PHONY: build run test lint verify tidy
 build:  ; go build ./...
 run:    ; go run ./cmd/api
