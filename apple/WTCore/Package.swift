@@ -1,9 +1,9 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
     name: "WTCore",
-    platforms: [.iOS(.v17), .watchOS(.v10), .macOS(.v14)],
+    platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "WTCore", targets: ["WTCore"]),
         .library(name: "WTSync", targets: ["WTSync"]),
