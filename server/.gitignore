@@ -1,0 +1,33 @@
+# Binaries and build output
+/bin/
+*.exe
+*.test
+*.out
+
+# Go workspace files — machine-local, never shared
+go.work
+go.work.sum
+vendor/
+
+# Coverage
+*.cover
+coverage.*
+
+# SQLite database and its WAL sidecars
+*.db
+*.db-wal
+*.db-shm
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Agent harness: settings.json is shared, settings.local.json is not
+.claude/settings.local.json

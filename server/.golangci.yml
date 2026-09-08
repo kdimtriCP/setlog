@@ -1,0 +1,54 @@
+version: "2"
+run:
+  timeout: 5m
+  tests: true
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - unused
+    - ineffassign
+    - depguard
+    - gocognit
+    - nestif
+    - funlen
+    - cyclop
+  settings:
+    depguard:
+      rules:
+        biz-is-pure:
+          files:
+            - "**/internal/biz/**"
+          deny:
+            - pkg: "github.com/kdimtricp/setlog/server/internal/data"
+              desc: "biz declares repository interfaces; data implements them"
+            - pkg: "connectrpc.com/connect"
+              desc: "transport must not leak into the domain"
+            - pkg: "github.com/go-kratos/kratos/v3/transport"
+              desc: "transport must not leak into the domain"
+    gocognit:
+      min-complexity: 20
+    funlen:
+      lines: 80
+      statements: 50
+    cyclop:
+      max-complexity: 15
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+formatters:
+  enable:
+    - gci
+    - gofmt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/kdimtricp/setlog/server)
