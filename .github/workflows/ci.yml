@@ -59,4 +59,5 @@ jobs:
       - name: generated code is up to date
         run: |
           git add -A
+          git --no-pager diff --cached
           git diff --cached --stat --exit-code
