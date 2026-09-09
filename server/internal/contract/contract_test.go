@@ -1,6 +1,7 @@
 package contract
 
 import (
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -53,6 +54,88 @@ func TestEnumValues(t *testing.T) {
 				if int32(vd.Number()) != num {
 					t.Errorf("%s.%s = %d, spec says %d", name, vd.Name(), vd.Number(), num)
 				}
+			}
+		})
+	}
+}
+
+var specFields = map[string]map[string]int32{
+	"Exercise": {
+		"id": 1, "name": 2, "kind": 3, "default_rest_sec": 4,
+		"weight_step_kg": 5, "notes": 6, "archived": 7,
+	},
+	"TemplateItem": {
+		"exercise_id": 1, "position": 2, "target_sets": 3, "target_reps": 4,
+		"rest_sec": 5, "superset_group": 6, "notes": 7,
+	},
+	"Template": {"id": 1, "name": 2, "position": 3, "items": 4, "archived": 5},
+	"Workout": {
+		"id": 1, "name": 2, "template_id": 3, "started_at": 4,
+		"finished_at": 5, "notes": 6, "hk_workout_uuid": 7,
+	},
+	"WorkoutExercise": {
+		"id": 1, "workout_id": 2, "exercise_id": 3,
+		"position": 4, "superset_group": 5, "notes": 6,
+	},
+	"Set": {
+		"id": 1, "workout_exercise_id": 2, "position": 3, "type": 4, "weight_kg": 5,
+		"reps": 6, "duration_sec": 7, "distance_m": 8, "rpe": 9, "completed_at": 10,
+	},
+}
+
+var specTimestamps = []string{
+	"Workout.started_at", "Workout.finished_at", "Set.completed_at",
+}
+
+func message(t *testing.T, name string) protoreflect.MessageDescriptor {
+	t.Helper()
+	for _, fd := range specFiles {
+		if md := fd.Messages().ByName(protoreflect.Name(name)); md != nil {
+			return md
+		}
+	}
+	t.Fatalf("message %s is not in package setlog.v1", name)
+	return nil
+}
+
+func TestFieldNumbers(t *testing.T) {
+	for name, want := range specFields {
+		t.Run(name, func(t *testing.T) {
+			fields := message(t, name).Fields()
+			if fields.Len() != len(want) {
+				t.Fatalf("%s has %d fields, spec says %d", name, fields.Len(), len(want))
+			}
+			for i := range fields.Len() {
+				fd := fields.Get(i)
+				num, ok := want[string(fd.Name())]
+				if !ok {
+					t.Errorf("%s.%s is not in the spec", name, fd.Name())
+					continue
+				}
+				if int32(fd.Number()) != num {
+					t.Errorf("%s.%s = %d, spec says %d", name, fd.Name(), fd.Number(), num)
+				}
+			}
+		})
+	}
+}
+
+func TestTimestampFields(t *testing.T) {
+	for _, path := range specTimestamps {
+		t.Run(path, func(t *testing.T) {
+			msg, field, ok := strings.Cut(path, ".")
+			if !ok {
+				t.Fatalf("malformed spec entry %q", path)
+			}
+			fd := message(t, msg).Fields().ByName(protoreflect.Name(field))
+			if fd == nil {
+				t.Fatalf("%s has no field %s", msg, field)
+			}
+			if fd.Kind() != protoreflect.MessageKind {
+				t.Fatalf("%s is %s, spec says google.protobuf.Timestamp", path, fd.Kind())
+			}
+			if got := string(fd.Message().FullName()); got != "google.protobuf.Timestamp" {
+				t.Errorf("%s is %s, spec says google.protobuf.Timestamp", path, got)
 			}
 		})
 	}
