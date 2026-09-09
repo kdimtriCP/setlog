@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package setlog.v1;
+
+import "google/protobuf/timestamp.proto";
+import "setlog/v1/domain.proto";
+
+option go_package = "github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1";
+
+message LastSets {
+  string exercise_id = 1;
+  google.protobuf.Timestamp workout_date = 2;
+  repeated Set sets = 3;
+}
+
+message WatchSnapshot {
+  int64 version = 1;
+  repeated Exercise exercises = 2;
+  repeated Template templates = 3;
+  repeated LastSets last_sets = 4;
+}

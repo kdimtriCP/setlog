@@ -14,6 +14,7 @@ import (
 var specFiles = []protoreflect.FileDescriptor{
 	setlogv1.File_setlog_v1_domain_proto,
 	setlogv1.File_setlog_v1_sync_proto,
+	setlogv1.File_setlog_v1_snapshot_proto,
 }
 
 var specEnums = map[string]map[string]int32{
@@ -94,14 +95,17 @@ var specFields = map[string]map[string]int32{
 		"occurred_at": 5, "op": 6, "kind": 7, "entity_id": 8,
 		"exercise": 10, "template": 11, "workout": 12, "workout_exercise": 13, "set": 14,
 	},
-	"PushRequest":  {"device_id": 1, "events": 2},
-	"PushResponse": {"last_server_seq": 1},
-	"PullRequest":  {"device_id": 1, "after_server_seq": 2, "limit": 3},
-	"PullResponse": {"events": 1, "next_after_server_seq": 2, "has_more": 3},
+	"LastSets":      {"exercise_id": 1, "workout_date": 2, "sets": 3},
+	"WatchSnapshot": {"version": 1, "exercises": 2, "templates": 3, "last_sets": 4},
+	"PushRequest":   {"device_id": 1, "events": 2},
+	"PushResponse":  {"last_server_seq": 1},
+	"PullRequest":   {"device_id": 1, "after_server_seq": 2, "limit": 3},
+	"PullResponse":  {"events": 1, "next_after_server_seq": 2, "has_more": 3},
 }
 
 var specTimestamps = []string{
 	"Workout.started_at", "Workout.finished_at", "Set.completed_at", "Event.occurred_at",
+	"LastSets.workout_date",
 }
 
 func message(t *testing.T, name string) protoreflect.MessageDescriptor {
