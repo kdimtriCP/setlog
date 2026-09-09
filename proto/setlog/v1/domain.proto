@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package setlog.v1;
+
+option go_package = "github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1";
+
+enum ExerciseKind {
+  EXERCISE_KIND_UNSPECIFIED = 0;
+  EXERCISE_KIND_WEIGHT_REPS = 1;
+  EXERCISE_KIND_BODYWEIGHT_REPS = 2;
+  EXERCISE_KIND_WEIGHTED_BODYWEIGHT = 3;
+  EXERCISE_KIND_ASSISTED_BODYWEIGHT = 4;
+  EXERCISE_KIND_DURATION = 5;
+  EXERCISE_KIND_DISTANCE_DURATION = 6;
+}
+
+enum SetType {
+  SET_TYPE_UNSPECIFIED = 0;
+  SET_TYPE_NORMAL = 1;
+  SET_TYPE_WARMUP = 2;
+  SET_TYPE_DROP = 3;
+  SET_TYPE_FAILURE = 4;
+}
