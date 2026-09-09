@@ -11,6 +11,7 @@ import (
 
 var specFiles = []protoreflect.FileDescriptor{
 	setlogv1.File_setlog_v1_domain_proto,
+	setlogv1.File_setlog_v1_sync_proto,
 }
 
 var specEnums = map[string]map[string]int32{
@@ -24,6 +25,11 @@ var specEnums = map[string]map[string]int32{
 		"SET_TYPE_UNSPECIFIED": 0, "SET_TYPE_NORMAL": 1,
 		"SET_TYPE_WARMUP": 2, "SET_TYPE_DROP": 3, "SET_TYPE_FAILURE": 4,
 	},
+	"EntityKind": {
+		"ENTITY_KIND_UNSPECIFIED": 0, "ENTITY_KIND_EXERCISE": 1, "ENTITY_KIND_TEMPLATE": 2,
+		"ENTITY_KIND_WORKOUT": 3, "ENTITY_KIND_WORKOUT_EXERCISE": 4, "ENTITY_KIND_SET": 5,
+	},
+	"Op": {"OP_UNSPECIFIED": 0, "OP_UPSERT": 1, "OP_DELETE": 2},
 }
 
 func enum(t *testing.T, name string) protoreflect.EnumDescriptor {
@@ -81,10 +87,19 @@ var specFields = map[string]map[string]int32{
 		"id": 1, "workout_exercise_id": 2, "position": 3, "type": 4, "weight_kg": 5,
 		"reps": 6, "duration_sec": 7, "distance_m": 8, "rpe": 9, "completed_at": 10,
 	},
+	"Event": {
+		"event_id": 1, "device_id": 2, "device_seq": 3, "server_seq": 4,
+		"occurred_at": 5, "op": 6, "kind": 7, "entity_id": 8,
+		"exercise": 10, "template": 11, "workout": 12, "workout_exercise": 13, "set": 14,
+	},
+	"PushRequest":  {"device_id": 1, "events": 2},
+	"PushResponse": {"last_server_seq": 1},
+	"PullRequest":  {"device_id": 1, "after_server_seq": 2, "limit": 3},
+	"PullResponse": {"events": 1, "next_after_server_seq": 2, "has_more": 3},
 }
 
 var specTimestamps = []string{
-	"Workout.started_at", "Workout.finished_at", "Set.completed_at",
+	"Workout.started_at", "Workout.finished_at", "Set.completed_at", "Event.occurred_at",
 }
 
 func message(t *testing.T, name string) protoreflect.MessageDescriptor {
@@ -138,5 +153,24 @@ func TestTimestampFields(t *testing.T) {
 				t.Errorf("%s is %s, spec says google.protobuf.Timestamp", path, got)
 			}
 		})
+	}
+}
+
+func TestEventPayloadOneof(t *testing.T) {
+	od := message(t, "Event").Oneofs().ByName("payload")
+	if od == nil {
+		t.Fatal("Event has no oneof named payload")
+	}
+	want := map[string]int32{
+		"exercise": 10, "template": 11, "workout": 12, "workout_exercise": 13, "set": 14,
+	}
+	if od.Fields().Len() != len(want) {
+		t.Fatalf("payload has %d members, spec says %d", od.Fields().Len(), len(want))
+	}
+	for i := range od.Fields().Len() {
+		fd := od.Fields().Get(i)
+		if num, ok := want[string(fd.Name())]; !ok || int32(fd.Number()) != num {
+			t.Errorf("payload.%s = %d", fd.Name(), fd.Number())
+		}
 	}
 }

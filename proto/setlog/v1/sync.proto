@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package setlog.v1;
+
+import "google/protobuf/timestamp.proto";
+import "setlog/v1/domain.proto";
+
+option go_package = "github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1";
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  ENTITY_KIND_EXERCISE = 1;
+  ENTITY_KIND_TEMPLATE = 2;
+  ENTITY_KIND_WORKOUT = 3;
+  ENTITY_KIND_WORKOUT_EXERCISE = 4;
+  ENTITY_KIND_SET = 5;
+}
+
+enum Op {
+  OP_UNSPECIFIED = 0;
+  OP_UPSERT = 1;
+  OP_DELETE = 2;
+}
+
+message Event {
+  string event_id = 1;
+  string device_id = 2;
+  int64 device_seq = 3;
+  int64 server_seq = 4;
+  google.protobuf.Timestamp occurred_at = 5;
+  Op op = 6;
+  EntityKind kind = 7;
+  string entity_id = 8;
+  oneof payload {
+    Exercise exercise = 10;
+    Template template = 11;
+    Workout workout = 12;
+    WorkoutExercise workout_exercise = 13;
+    Set set = 14;
+  }
+}
+
+message PushRequest {
+  string device_id = 1;
+  repeated Event events = 2;
+}
+
+message PushResponse {
+  int64 last_server_seq = 1;
+}
+
+message PullRequest {
+  string device_id = 1;
+  int64 after_server_seq = 2;
+  int32 limit = 3;
+}
+
+message PullResponse {
+  repeated Event events = 1;
+  int64 next_after_server_seq = 2;
+  bool has_more = 3;
+}
