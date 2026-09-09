@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"google.golang.org/genproto/googleapis/api/annotations"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	setlogv1 "github.com/kdimtricp/setlog/server/api/setlog/v1"
@@ -172,5 +174,34 @@ func TestEventPayloadOneof(t *testing.T) {
 		if num, ok := want[string(fd.Name())]; !ok || int32(fd.Number()) != num {
 			t.Errorf("payload.%s = %d", fd.Name(), fd.Number())
 		}
+	}
+}
+
+func TestHTTPRules(t *testing.T) {
+	sd := setlogv1.File_setlog_v1_sync_proto.Services().ByName("SyncService")
+	if sd == nil {
+		t.Fatal("sync.proto declares no SyncService")
+	}
+	want := map[string]string{"Push": "/v1/sync/push", "Pull": "/v1/sync/pull"}
+	if sd.Methods().Len() != len(want) {
+		t.Fatalf("SyncService has %d methods, spec says %d", sd.Methods().Len(), len(want))
+	}
+	for name, path := range want {
+		t.Run(name, func(t *testing.T) {
+			md := sd.Methods().ByName(protoreflect.Name(name))
+			if md == nil {
+				t.Fatalf("SyncService has no method %s", name)
+			}
+			rule, ok := proto.GetExtension(md.Options(), annotations.E_Http).(*annotations.HttpRule)
+			if !ok || rule == nil {
+				t.Fatalf("%s carries no google.api.http rule", name)
+			}
+			if got := rule.GetPost(); got != path {
+				t.Errorf("%s post = %q, spec says %q", name, got, path)
+			}
+			if got := rule.GetBody(); got != "*" {
+				t.Errorf("%s body = %q, spec says \"*\"", name, got)
+			}
+		})
 	}
 }

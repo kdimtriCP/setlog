@@ -7,6 +7,7 @@
 package setlogv1
 
 import (
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -543,7 +544,7 @@ var File_setlog_v1_sync_proto protoreflect.FileDescriptor
 
 const file_setlog_v1_sync_proto_rawDesc = "" +
 	"\n" +
-	"\x14setlog/v1/sync.proto\x12\tsetlog.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16setlog/v1/domain.proto\"\xaf\x04\n" +
+	"\x14setlog/v1/sync.proto\x12\tsetlog.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16setlog/v1/domain.proto\"\xaf\x04\n" +
 	"\x05Event\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x1d\n" +
@@ -587,7 +588,10 @@ const file_setlog_v1_sync_proto_rawDesc = "" +
 	"\x02Op\x12\x12\n" +
 	"\x0eOP_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tOP_UPSERT\x10\x01\x12\r\n" +
-	"\tOP_DELETE\x10\x02B;Z9github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1b\x06proto3"
+	"\tOP_DELETE\x10\x022\xb3\x01\n" +
+	"\vSyncService\x12Q\n" +
+	"\x04Push\x12\x16.setlog.v1.PushRequest\x1a\x17.setlog.v1.PushResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/sync/push\x12Q\n" +
+	"\x04Pull\x12\x16.setlog.v1.PullRequest\x1a\x17.setlog.v1.PullResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/v1/sync/pullB;Z9github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1b\x06proto3"
 
 var (
 	file_setlog_v1_sync_proto_rawDescOnce sync.Once
@@ -629,8 +633,12 @@ var file_setlog_v1_sync_proto_depIdxs = []int32{
 	12, // 7: setlog.v1.Event.set:type_name -> setlog.v1.Set
 	2,  // 8: setlog.v1.PushRequest.events:type_name -> setlog.v1.Event
 	2,  // 9: setlog.v1.PullResponse.events:type_name -> setlog.v1.Event
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
+	3,  // 10: setlog.v1.SyncService.Push:input_type -> setlog.v1.PushRequest
+	5,  // 11: setlog.v1.SyncService.Pull:input_type -> setlog.v1.PullRequest
+	4,  // 12: setlog.v1.SyncService.Push:output_type -> setlog.v1.PushResponse
+	6,  // 13: setlog.v1.SyncService.Pull:output_type -> setlog.v1.PullResponse
+	12, // [12:14] is the sub-list for method output_type
+	10, // [10:12] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -657,7 +665,7 @@ func file_setlog_v1_sync_proto_init() {
 			NumEnums:      2,
 			NumMessages:   5,
 			NumExtensions: 0,
-			NumServices:   0,
+			NumServices:   1,
 		},
 		GoTypes:           file_setlog_v1_sync_proto_goTypes,
 		DependencyIndexes: file_setlog_v1_sync_proto_depIdxs,

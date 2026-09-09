@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package setlog.v1;
 
+import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "setlog/v1/domain.proto";
 
@@ -59,4 +60,19 @@ message PullResponse {
   repeated Event events = 1;
   int64 next_after_server_seq = 2;
   bool has_more = 3;
+}
+
+service SyncService {
+  rpc Push(PushRequest) returns (PushResponse) {
+    option (google.api.http) = {
+      post: "/v1/sync/push"
+      body: "*"
+    };
+  }
+  rpc Pull(PullRequest) returns (PullResponse) {
+    option (google.api.http) = {
+      post: "/v1/sync/pull"
+      body: "*"
+    };
+  }
 }
