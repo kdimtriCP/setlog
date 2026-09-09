@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package setlog.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1";
+
+enum ExerciseKind {
+  EXERCISE_KIND_UNSPECIFIED = 0;
+  EXERCISE_KIND_WEIGHT_REPS = 1;
+  EXERCISE_KIND_BODYWEIGHT_REPS = 2;
+  EXERCISE_KIND_WEIGHTED_BODYWEIGHT = 3;
+  EXERCISE_KIND_ASSISTED_BODYWEIGHT = 4;
+  EXERCISE_KIND_DURATION = 5;
+  EXERCISE_KIND_DISTANCE_DURATION = 6;
+}
+
+enum SetType {
+  SET_TYPE_UNSPECIFIED = 0;
+  SET_TYPE_NORMAL = 1;
+  SET_TYPE_WARMUP = 2;
+  SET_TYPE_DROP = 3;
+  SET_TYPE_FAILURE = 4;
+}
+
+message Exercise {
+  string id = 1;
+  string name = 2;
+  ExerciseKind kind = 3;
+  int32 default_rest_sec = 4;
+  double weight_step_kg = 5;
+  string notes = 6;
+  bool archived = 7;
+}
+
+message TemplateItem {
+  string exercise_id = 1;
+  int32 position = 2;
+  int32 target_sets = 3;
+  int32 target_reps = 4;
+  int32 rest_sec = 5;
+  int32 superset_group = 6;
+  string notes = 7;
+}
+
+message Template {
+  string id = 1;
+  string name = 2;
+  int32 position = 3;
+  repeated TemplateItem items = 4;
+  bool archived = 5;
+}
+
+message Workout {
+  string id = 1;
+  string name = 2;
+  string template_id = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp finished_at = 5;
+  string notes = 6;
+  string hk_workout_uuid = 7;
+}
+
+message WorkoutExercise {
+  string id = 1;
+  string workout_id = 2;
+  string exercise_id = 3;
+  int32 position = 4;
+  int32 superset_group = 5;
+  string notes = 6;
+}
+
+message Set {
+  string id = 1;
+  string workout_exercise_id = 2;
+  int32 position = 3;
+  SetType type = 4;
+  double weight_kg = 5;
+  int32 reps = 6;
+  int32 duration_sec = 7;
+  double distance_m = 8;
+  double rpe = 9;
+  google.protobuf.Timestamp completed_at = 10;
+}

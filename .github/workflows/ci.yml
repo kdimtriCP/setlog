@@ -24,3 +24,40 @@ jobs:
       - name: verify
         working-directory: server
         run: make verify
+
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.72.0
+          setup_only: true
+
+      - run: buf lint
+
+      - run: buf format --diff --exit-code
+
+      - name: buf breaking
+        run: |
+          if git cat-file -e origin/main:buf.yaml 2>/dev/null; then
+            buf breaking --against '.git#branch=origin/main'
+          else
+            echo "main has no buf.yaml yet — nothing to compare against"
+          fi
+
+      - run: buf generate
+
+      - name: generated code is up to date
+        run: |
+          git add -A
+          git --no-pager diff --cached
+          git diff --cached --stat --exit-code

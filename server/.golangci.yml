@@ -28,6 +28,14 @@ linters:
               desc: "transport must not leak into the domain"
             - pkg: "github.com/go-kratos/kratos/v3/transport"
               desc: "transport must not leak into the domain"
+            - pkg: "github.com/kdimtricp/setlog/server/api"
+              desc: "generated wire types stay below internal/service"
+        data-is-pure:
+          files:
+            - "**/internal/data/**"
+          deny:
+            - pkg: "github.com/kdimtricp/setlog/server/api"
+              desc: "the event store persists domain types, not wire types"
     gocognit:
       min-complexity: 20
     funlen:
