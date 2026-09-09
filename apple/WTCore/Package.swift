@@ -5,6 +5,8 @@ let package = Package(
     name: "WTCore",
     platforms: [.iOS(.v26), .watchOS(.v26), .macOS(.v26)],
     products: [
+        .library(name: "WTProto", targets: ["WTProto"]),
+        .library(name: "WTConnect", targets: ["WTConnect"]),
         .library(name: "WTCore", targets: ["WTCore"]),
         .library(name: "WTSync", targets: ["WTSync"]),
     ],
@@ -14,14 +16,23 @@ let package = Package(
         .package(url: "https://github.com/connectrpc/connect-swift", from: "1.2.3"),
     ],
     targets: [
+        .target(name: "WTProto", path: "Sources/Generated/Proto", dependencies: [
+            .product(name: "SwiftProtobuf", package: "swift-protobuf"),
+        ]),
+        .target(name: "WTConnect", path: "Sources/Generated/Connect", dependencies: [
+            "WTProto",
+            .product(name: "Connect", package: "connect-swift"),
+        ]),
         .target(name: "WTCore", dependencies: [
+            "WTProto",
             .product(name: "GRDB", package: "GRDB.swift"),
             .product(name: "SwiftProtobuf", package: "swift-protobuf"),
         ]),
         .target(name: "WTSync", dependencies: [
             "WTCore",
+            "WTConnect",
             .product(name: "Connect", package: "connect-swift"),
         ]),
-        .testTarget(name: "WTCoreTests", dependencies: ["WTCore"]),
+        .testTarget(name: "WTCoreTests", dependencies: ["WTCore", "WTProto", "WTConnect"]),
     ]
 )

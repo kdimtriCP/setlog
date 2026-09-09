@@ -10,3 +10,11 @@ plugins:
   - local: ["go", "tool", "-C", "server", "protoc-gen-go-http"]
     out: server/api
     opt: paths=source_relative
+  - remote: buf.build/apple/swift:v1.38.1
+    out: apple/WTCore/Sources/Generated/Proto
+    opt: Visibility=Public
+  - remote: buf.build/connectrpc/swift:v1.2.3
+    out: apple/WTCore/Sources/Generated/Connect
+    opt:
+      - Visibility=Public
+      - ExtraModuleImports=WTProto
