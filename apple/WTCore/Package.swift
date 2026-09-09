@@ -16,13 +16,13 @@ let package = Package(
         .package(url: "https://github.com/connectrpc/connect-swift", from: "1.2.3"),
     ],
     targets: [
-        .target(name: "WTProto", path: "Sources/Generated/Proto", dependencies: [
+        .target(name: "WTProto", dependencies: [
             .product(name: "SwiftProtobuf", package: "swift-protobuf"),
-        ]),
-        .target(name: "WTConnect", path: "Sources/Generated/Connect", dependencies: [
+        ], path: "Sources/Generated/Proto"),
+        .target(name: "WTConnect", dependencies: [
             "WTProto",
             .product(name: "Connect", package: "connect-swift"),
-        ]),
+        ], path: "Sources/Generated/Connect"),
         .target(name: "WTCore", dependencies: [
             "WTProto",
             .product(name: "GRDB", package: "GRDB.swift"),
