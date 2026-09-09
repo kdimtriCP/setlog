@@ -1,7 +1,6 @@
 package contract
 
 import (
-	"strings"
 	"testing"
 
 	"google.golang.org/genproto/googleapis/api/annotations"
@@ -68,44 +67,113 @@ func TestEnumValues(t *testing.T) {
 	}
 }
 
-var specFields = map[string]map[string]int32{
-	"Exercise": {
-		"id": 1, "name": 2, "kind": 3, "default_rest_sec": 4,
-		"weight_step_kg": 5, "notes": 6, "archived": 7,
-	},
-	"TemplateItem": {
-		"exercise_id": 1, "position": 2, "target_sets": 3, "target_reps": 4,
-		"rest_sec": 5, "superset_group": 6, "notes": 7,
-	},
-	"Template": {"id": 1, "name": 2, "position": 3, "items": 4, "archived": 5},
-	"Workout": {
-		"id": 1, "name": 2, "template_id": 3, "started_at": 4,
-		"finished_at": 5, "notes": 6, "hk_workout_uuid": 7,
-	},
-	"WorkoutExercise": {
-		"id": 1, "workout_id": 2, "exercise_id": 3,
-		"position": 4, "superset_group": 5, "notes": 6,
-	},
-	"Set": {
-		"id": 1, "workout_exercise_id": 2, "position": 3, "type": 4, "weight_kg": 5,
-		"reps": 6, "duration_sec": 7, "distance_m": 8, "rpe": 9, "completed_at": 10,
-	},
-	"Event": {
-		"event_id": 1, "device_id": 2, "device_seq": 3, "server_seq": 4,
-		"occurred_at": 5, "op": 6, "kind": 7, "entity_id": 8,
-		"exercise": 10, "template": 11, "workout": 12, "workout_exercise": 13, "set": 14,
-	},
-	"LastSets":      {"exercise_id": 1, "workout_date": 2, "sets": 3},
-	"WatchSnapshot": {"version": 1, "exercises": 2, "templates": 3, "last_sets": 4},
-	"PushRequest":   {"device_id": 1, "events": 2},
-	"PushResponse":  {"last_server_seq": 1},
-	"PullRequest":   {"device_id": 1, "after_server_seq": 2, "limit": 3},
-	"PullResponse":  {"events": 1, "next_after_server_seq": 2, "has_more": 3},
+// specField is a field's full wire shape per spec §5.2: its number, scalar/message/enum
+// kind, repeated-ness, and — for message and enum fields — the referenced full type name.
+type specField struct {
+	num      int32
+	kind     string
+	repeated bool
+	typeName string
 }
 
-var specTimestamps = []string{
-	"Workout.started_at", "Workout.finished_at", "Set.completed_at", "Event.occurred_at",
-	"LastSets.workout_date",
+var specFields = map[string]map[string]specField{
+	"Exercise": {
+		"id":               {num: 1, kind: "string"},
+		"name":             {num: 2, kind: "string"},
+		"kind":             {num: 3, kind: "enum", typeName: "setlog.v1.ExerciseKind"},
+		"default_rest_sec": {num: 4, kind: "int32"},
+		"weight_step_kg":   {num: 5, kind: "double"},
+		"notes":            {num: 6, kind: "string"},
+		"archived":         {num: 7, kind: "bool"},
+	},
+	"TemplateItem": {
+		"exercise_id":    {num: 1, kind: "string"},
+		"position":       {num: 2, kind: "int32"},
+		"target_sets":    {num: 3, kind: "int32"},
+		"target_reps":    {num: 4, kind: "int32"},
+		"rest_sec":       {num: 5, kind: "int32"},
+		"superset_group": {num: 6, kind: "int32"},
+		"notes":          {num: 7, kind: "string"},
+	},
+	"Template": {
+		"id":       {num: 1, kind: "string"},
+		"name":     {num: 2, kind: "string"},
+		"position": {num: 3, kind: "int32"},
+		"items":    {num: 4, kind: "message", repeated: true, typeName: "setlog.v1.TemplateItem"},
+		"archived": {num: 5, kind: "bool"},
+	},
+	"Workout": {
+		"id":              {num: 1, kind: "string"},
+		"name":            {num: 2, kind: "string"},
+		"template_id":     {num: 3, kind: "string"},
+		"started_at":      {num: 4, kind: "message", typeName: "google.protobuf.Timestamp"},
+		"finished_at":     {num: 5, kind: "message", typeName: "google.protobuf.Timestamp"},
+		"notes":           {num: 6, kind: "string"},
+		"hk_workout_uuid": {num: 7, kind: "string"},
+	},
+	"WorkoutExercise": {
+		"id":             {num: 1, kind: "string"},
+		"workout_id":     {num: 2, kind: "string"},
+		"exercise_id":    {num: 3, kind: "string"},
+		"position":       {num: 4, kind: "int32"},
+		"superset_group": {num: 5, kind: "int32"},
+		"notes":          {num: 6, kind: "string"},
+	},
+	"Set": {
+		"id":                  {num: 1, kind: "string"},
+		"workout_exercise_id": {num: 2, kind: "string"},
+		"position":            {num: 3, kind: "int32"},
+		"type":                {num: 4, kind: "enum", typeName: "setlog.v1.SetType"},
+		"weight_kg":           {num: 5, kind: "double"},
+		"reps":                {num: 6, kind: "int32"},
+		"duration_sec":        {num: 7, kind: "int32"},
+		"distance_m":          {num: 8, kind: "double"},
+		"rpe":                 {num: 9, kind: "double"},
+		"completed_at":        {num: 10, kind: "message", typeName: "google.protobuf.Timestamp"},
+	},
+	"Event": {
+		"event_id":         {num: 1, kind: "string"},
+		"device_id":        {num: 2, kind: "string"},
+		"device_seq":       {num: 3, kind: "int64"},
+		"server_seq":       {num: 4, kind: "int64"},
+		"occurred_at":      {num: 5, kind: "message", typeName: "google.protobuf.Timestamp"},
+		"op":               {num: 6, kind: "enum", typeName: "setlog.v1.Op"},
+		"kind":             {num: 7, kind: "enum", typeName: "setlog.v1.EntityKind"},
+		"entity_id":        {num: 8, kind: "string"},
+		"exercise":         {num: 10, kind: "message", typeName: "setlog.v1.Exercise"},
+		"template":         {num: 11, kind: "message", typeName: "setlog.v1.Template"},
+		"workout":          {num: 12, kind: "message", typeName: "setlog.v1.Workout"},
+		"workout_exercise": {num: 13, kind: "message", typeName: "setlog.v1.WorkoutExercise"},
+		"set":              {num: 14, kind: "message", typeName: "setlog.v1.Set"},
+	},
+	"LastSets": {
+		"exercise_id":  {num: 1, kind: "string"},
+		"workout_date": {num: 2, kind: "message", typeName: "google.protobuf.Timestamp"},
+		"sets":         {num: 3, kind: "message", repeated: true, typeName: "setlog.v1.Set"},
+	},
+	"WatchSnapshot": {
+		"version":   {num: 1, kind: "int64"},
+		"exercises": {num: 2, kind: "message", repeated: true, typeName: "setlog.v1.Exercise"},
+		"templates": {num: 3, kind: "message", repeated: true, typeName: "setlog.v1.Template"},
+		"last_sets": {num: 4, kind: "message", repeated: true, typeName: "setlog.v1.LastSets"},
+	},
+	"PushRequest": {
+		"device_id": {num: 1, kind: "string"},
+		"events":    {num: 2, kind: "message", repeated: true, typeName: "setlog.v1.Event"},
+	},
+	"PushResponse": {
+		"last_server_seq": {num: 1, kind: "int64"},
+	},
+	"PullRequest": {
+		"device_id":        {num: 1, kind: "string"},
+		"after_server_seq": {num: 2, kind: "int64"},
+		"limit":            {num: 3, kind: "int32"},
+	},
+	"PullResponse": {
+		"events":                {num: 1, kind: "message", repeated: true, typeName: "setlog.v1.Event"},
+		"next_after_server_seq": {num: 2, kind: "int64"},
+		"has_more":              {num: 3, kind: "bool"},
+	},
 }
 
 func message(t *testing.T, name string) protoreflect.MessageDescriptor {
@@ -119,6 +187,30 @@ func message(t *testing.T, name string) protoreflect.MessageDescriptor {
 	return nil
 }
 
+func checkField(t *testing.T, msg string, fd protoreflect.FieldDescriptor, want specField) {
+	t.Helper()
+	name := string(fd.Name())
+	if int32(fd.Number()) != want.num {
+		t.Errorf("%s.%s = %d, spec says %d", msg, name, fd.Number(), want.num)
+	}
+	if got := fd.Kind().String(); got != want.kind {
+		t.Errorf("%s.%s is %s, spec says %s", msg, name, got, want.kind)
+	}
+	if repeated := fd.Cardinality() == protoreflect.Repeated; repeated != want.repeated {
+		t.Errorf("%s.%s repeated = %v, spec says %v", msg, name, repeated, want.repeated)
+	}
+	got := ""
+	switch fd.Kind() {
+	case protoreflect.MessageKind:
+		got = string(fd.Message().FullName())
+	case protoreflect.EnumKind:
+		got = string(fd.Enum().FullName())
+	}
+	if got != want.typeName {
+		t.Errorf("%s.%s type = %q, spec says %q", msg, name, got, want.typeName)
+	}
+}
+
 func TestFieldNumbers(t *testing.T) {
 	for name, want := range specFields {
 		t.Run(name, func(t *testing.T) {
@@ -128,35 +220,12 @@ func TestFieldNumbers(t *testing.T) {
 			}
 			for i := range fields.Len() {
 				fd := fields.Get(i)
-				num, ok := want[string(fd.Name())]
+				spec, ok := want[string(fd.Name())]
 				if !ok {
 					t.Errorf("%s.%s is not in the spec", name, fd.Name())
 					continue
 				}
-				if int32(fd.Number()) != num {
-					t.Errorf("%s.%s = %d, spec says %d", name, fd.Name(), fd.Number(), num)
-				}
-			}
-		})
-	}
-}
-
-func TestTimestampFields(t *testing.T) {
-	for _, path := range specTimestamps {
-		t.Run(path, func(t *testing.T) {
-			msg, field, ok := strings.Cut(path, ".")
-			if !ok {
-				t.Fatalf("malformed spec entry %q", path)
-			}
-			fd := message(t, msg).Fields().ByName(protoreflect.Name(field))
-			if fd == nil {
-				t.Fatalf("%s has no field %s", msg, field)
-			}
-			if fd.Kind() != protoreflect.MessageKind {
-				t.Fatalf("%s is %s, spec says google.protobuf.Timestamp", path, fd.Kind())
-			}
-			if got := string(fd.Message().FullName()); got != "google.protobuf.Timestamp" {
-				t.Errorf("%s is %s, spec says google.protobuf.Timestamp", path, got)
+				checkField(t, name, fd, spec)
 			}
 		})
 	}
