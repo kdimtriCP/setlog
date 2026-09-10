@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 
 	"github.com/go-kratos/kratos/v3"
 
 	"github.com/kdimtricp/setlog/server/internal/conf"
+	"github.com/kdimtricp/setlog/server/internal/data"
 	"github.com/kdimtricp/setlog/server/internal/server"
 )
 
@@ -15,6 +17,19 @@ func main() {
 	slog.SetDefault(logger)
 
 	cfg := conf.Load()
+
+	db, err := data.Open(cfg.Data)
+	if err != nil {
+		slog.Error("open store", "err", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	if err := data.Migrate(context.Background(), db); err != nil {
+		slog.Error("migrate", "err", err)
+		os.Exit(1)
+	}
+
 	httpSrv := server.NewHTTP(cfg.Server, logger)
 
 	app := kratos.New(
