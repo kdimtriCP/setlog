@@ -54,6 +54,15 @@ func storedSeqs(t *testing.T, db *sql.DB) map[string]int64 {
 	return seqs
 }
 
+func storedPayloadIsNull(t *testing.T, db *sql.DB, id string) bool {
+	t.Helper()
+
+	var isNull bool
+	require.NoError(t, db.QueryRow(`SELECT payload IS NULL FROM events WHERE event_id = ?`, id).Scan(&isNull))
+
+	return isNull
+}
+
 func TestAppendAssignsSequence(t *testing.T) {
 	db := openMigrated(t, filepath.Join(t.TempDir(), "setlog.db"))
 	store := NewEventStore(db)
@@ -109,6 +118,18 @@ func TestAppendDuplicateWithinBatch(t *testing.T) {
 	require.Equal(t, 1, res.Inserted)
 	require.Equal(t, int64(1), res.LastServerSeq)
 	require.Len(t, storedSeqs(t, db), 1)
+}
+
+func TestAppendEmptyPayloadStoresAsNull(t *testing.T) {
+	db := openMigrated(t, filepath.Join(t.TempDir(), "setlog.db"))
+	store := NewEventStore(db)
+
+	e := event("e1", setlog.OpUpsert)
+	e.Payload = []byte{}
+
+	_, err := store.AppendEvents(context.Background(), []setlog.Event{e})
+	require.NoError(t, err)
+	require.True(t, storedPayloadIsNull(t, db, "e1"))
 }
 
 func TestAppendEmptyBatchReportsLastSeq(t *testing.T) {

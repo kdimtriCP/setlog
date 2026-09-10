@@ -43,8 +43,13 @@ func (s *EventStore) AppendEvents(ctx context.Context, events []setlog.Event) (s
 
 	var res setlog.AppendResult
 	for _, e := range events {
+		payload := e.Payload
+		if len(payload) == 0 {
+			payload = nil
+		}
+
 		result, err := stmt.ExecContext(ctx, e.EventID, e.DeviceID, e.DeviceSeq,
-			e.OccurredAt.UTC().UnixNano(), e.Op.String(), e.Kind.String(), e.EntityID, e.Payload)
+			e.OccurredAt.UTC().UnixNano(), e.Op.String(), e.Kind.String(), e.EntityID, payload)
 		if err != nil {
 			return setlog.AppendResult{}, fmt.Errorf("insert event %s: %w", e.EventID, err)
 		}
