@@ -28,6 +28,10 @@ func TestOpenEnablesWAL(t *testing.T) {
 	var mode string
 	require.NoError(t, db.QueryRow(`PRAGMA journal_mode`).Scan(&mode))
 	require.Equal(t, "wal", mode)
+
+	var busyTimeout int
+	require.NoError(t, db.QueryRow(`PRAGMA busy_timeout`).Scan(&busyTimeout))
+	require.Equal(t, 5000, busyTimeout)
 }
 
 func TestMigrateIsIdempotent(t *testing.T) {

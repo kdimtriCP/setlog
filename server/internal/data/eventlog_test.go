@@ -197,7 +197,7 @@ func TestReopenedFileKeepsEverything(t *testing.T) {
 	require.Equal(t, upsert.Kind, got[0].Kind)
 	require.Equal(t, upsert.Payload, got[0].Payload)
 	require.True(t, got[0].OccurredAt.Equal(upsert.OccurredAt))
-	require.Equal(t, time.UTC, got[0].OccurredAt.Location())
+	require.Same(t, time.UTC, got[0].OccurredAt.Location())
 	require.Nil(t, got[1].Payload)
 }
 
