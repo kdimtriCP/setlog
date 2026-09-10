@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
@@ -14,6 +15,10 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(event_id) DO NOTHING`
 
 const selectLastServerSeq = `SELECT COALESCE(MAX(server_seq), 0) FROM events`
+
+const selectEventsAfter = `
+SELECT server_seq, event_id, device_id, device_seq, occurred_at, op, kind, entity_id, payload
+FROM events WHERE server_seq > ? ORDER BY server_seq LIMIT ?`
 
 type EventStore struct {
 	db *sql.DB
@@ -60,4 +65,41 @@ func (s *EventStore) AppendEvents(ctx context.Context, events []setlog.Event) (s
 	}
 
 	return res, nil
+}
+
+func (s *EventStore) EventsAfter(ctx context.Context, after int64, limit int) ([]setlog.Event, error) {
+	rows, err := s.db.QueryContext(ctx, selectEventsAfter, after, limit)
+	if err != nil {
+		return nil, fmt.Errorf("select events after %d: %w", after, err)
+	}
+	defer rows.Close()
+
+	var events []setlog.Event
+	for rows.Next() {
+		var (
+			e     setlog.Event
+			nanos int64
+			op    string
+			kind  string
+		)
+		if err := rows.Scan(&e.ServerSeq, &e.EventID, &e.DeviceID, &e.DeviceSeq,
+			&nanos, &op, &kind, &e.EntityID, &e.Payload); err != nil {
+			return nil, fmt.Errorf("scan event: %w", err)
+		}
+
+		if e.Op, err = setlog.ParseOp(op); err != nil {
+			return nil, fmt.Errorf("event %s: %w", e.EventID, err)
+		}
+		if e.Kind, err = setlog.ParseEntityKind(kind); err != nil {
+			return nil, fmt.Errorf("event %s: %w", e.EventID, err)
+		}
+		e.OccurredAt = time.Unix(0, nanos).UTC()
+
+		events = append(events, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate events: %w", err)
+	}
+
+	return events, nil
 }

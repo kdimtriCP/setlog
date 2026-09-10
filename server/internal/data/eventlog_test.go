@@ -3,12 +3,16 @@ package data
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"path/filepath"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdimtricp/setlog/server/internal/conf"
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
 
@@ -118,4 +122,100 @@ func TestAppendEmptyBatchReportsLastSeq(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 0, res.Inserted)
 	require.Equal(t, int64(1), res.LastServerSeq)
+}
+
+func TestEventsAfterPaginates(t *testing.T) {
+	db := openMigrated(t, filepath.Join(t.TempDir(), "setlog.db"))
+	store := NewEventStore(db)
+
+	_, err := store.AppendEvents(context.Background(), []setlog.Event{
+		event("e1", setlog.OpUpsert),
+		event("e2", setlog.OpUpsert),
+		event("e3", setlog.OpUpsert),
+	})
+	require.NoError(t, err)
+
+	first, err := store.EventsAfter(context.Background(), 0, 2)
+	require.NoError(t, err)
+	require.Len(t, first, 2)
+	require.Equal(t, int64(1), first[0].ServerSeq)
+	require.Equal(t, int64(2), first[1].ServerSeq)
+
+	rest, err := store.EventsAfter(context.Background(), 2, 100)
+	require.NoError(t, err)
+	require.Len(t, rest, 1)
+	require.Equal(t, "e3", rest[0].EventID)
+
+	tail, err := store.EventsAfter(context.Background(), 3, 100)
+	require.NoError(t, err)
+	require.Empty(t, tail)
+}
+
+func TestReopenedFileKeepsEverything(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "setlog.db")
+	db := openMigrated(t, path)
+	upsert, deleted := event("e1", setlog.OpUpsert), event("e2", setlog.OpDelete)
+
+	_, err := NewEventStore(db).AppendEvents(context.Background(), []setlog.Event{upsert, deleted})
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	reopened, err := Open(conf.Data{SQLitePath: path})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = reopened.Close() })
+
+	got, err := NewEventStore(reopened).EventsAfter(context.Background(), 0, 10)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+
+	require.Equal(t, upsert.EventID, got[0].EventID)
+	require.Equal(t, upsert.DeviceID, got[0].DeviceID)
+	require.Equal(t, upsert.DeviceSeq, got[0].DeviceSeq)
+	require.Equal(t, upsert.EntityID, got[0].EntityID)
+	require.Equal(t, upsert.Op, got[0].Op)
+	require.Equal(t, upsert.Kind, got[0].Kind)
+	require.Equal(t, upsert.Payload, got[0].Payload)
+	require.True(t, got[0].OccurredAt.Equal(upsert.OccurredAt))
+	require.Equal(t, time.UTC, got[0].OccurredAt.Location())
+	require.Nil(t, got[1].Payload)
+}
+
+func TestConcurrentAppendKeepsSequenceGapless(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "setlog.db")
+	first := openMigrated(t, path)
+	second, err := Open(conf.Data{SQLitePath: path})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = second.Close() })
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 50)
+	for i := range 25 {
+		for pool, db := range []*sql.DB{first, second} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				id := fmt.Sprintf("e-%d-%d", pool, i)
+				_, err := NewEventStore(db).AppendEvents(
+					context.Background(), []setlog.Event{event(id, setlog.OpUpsert)})
+				errs <- err
+			}()
+		}
+	}
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		require.NoError(t, err)
+	}
+
+	stored := storedSeqs(t, first)
+	require.Len(t, stored, 50)
+	seqs := make([]int64, 0, len(stored))
+	for _, seq := range stored {
+		seqs = append(seqs, seq)
+	}
+	slices.Sort(seqs)
+	for i, seq := range seqs {
+		require.Equal(t, int64(i+1), seq)
+	}
 }
