@@ -2,6 +2,8 @@ package biz
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -101,4 +103,81 @@ func TestAppendEmptyBatchStillAsksTheStore(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(7), res.LastServerSeq)
 	require.Len(t, store.appends, 1)
+}
+
+func pageOf(seqs ...int64) []setlog.Event {
+	events := make([]setlog.Event, 0, len(seqs))
+	for _, seq := range seqs {
+		e := validEvent()
+		e.EventID = fmt.Sprintf("e%d", seq)
+		e.ServerSeq = seq
+		events = append(events, e)
+	}
+
+	return events
+}
+
+func TestReadClampsLimit(t *testing.T) {
+	cases := []struct {
+		name  string
+		limit int
+		want  int
+	}{
+		{"zero becomes the default", 0, defaultReadLimit + 1},
+		{"negative becomes the default", -5, defaultReadLimit + 1},
+		{"above the maximum is capped", 5000, maxReadLimit + 1},
+		{"in range keeps the probe", 10, 11},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{}
+
+			_, err := NewEventLog(store).Read(context.Background(), 3, tc.limit)
+
+			require.NoError(t, err)
+			require.Equal(t, []readCall{{after: 3, limit: tc.want}}, store.reads)
+		})
+	}
+}
+
+func TestReadHasMore(t *testing.T) {
+	store := &fakeStore{events: pageOf(1, 2, 3)}
+
+	page, err := NewEventLog(store).Read(context.Background(), 0, 2)
+
+	require.NoError(t, err)
+	require.True(t, page.HasMore)
+	require.Len(t, page.Events, 2)
+	require.Equal(t, int64(2), page.NextAfter)
+}
+
+func TestReadTail(t *testing.T) {
+	store := &fakeStore{events: pageOf(5, 6)}
+
+	page, err := NewEventLog(store).Read(context.Background(), 4, 10)
+
+	require.NoError(t, err)
+	require.False(t, page.HasMore)
+	require.Len(t, page.Events, 2)
+	require.Equal(t, int64(6), page.NextAfter)
+}
+
+func TestReadEmptyKeepsCursor(t *testing.T) {
+	store := &fakeStore{}
+
+	page, err := NewEventLog(store).Read(context.Background(), 41, 10)
+
+	require.NoError(t, err)
+	require.False(t, page.HasMore)
+	require.Empty(t, page.Events)
+	require.Equal(t, int64(41), page.NextAfter)
+}
+
+func TestReadPropagatesStoreError(t *testing.T) {
+	store := &fakeStore{err: errors.New("disk gone")}
+
+	_, err := NewEventLog(store).Read(context.Background(), 0, 10)
+
+	require.ErrorContains(t, err, "disk gone")
 }

@@ -38,6 +38,31 @@ func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.Ap
 	return l.store.AppendEvents(ctx, events)
 }
 
+func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Page, error) {
+	switch {
+	case limit <= 0:
+		limit = defaultReadLimit
+	case limit > maxReadLimit:
+		limit = maxReadLimit
+	}
+
+	events, err := l.store.EventsAfter(ctx, after, limit+1)
+	if err != nil {
+		return setlog.Page{}, err
+	}
+
+	page := setlog.Page{Events: events, NextAfter: after}
+	if len(events) > limit {
+		page.Events = events[:limit]
+		page.HasMore = true
+	}
+	if n := len(page.Events); n > 0 {
+		page.NextAfter = page.Events[n-1].ServerSeq
+	}
+
+	return page, nil
+}
+
 func validateEvent(e setlog.Event) error {
 	switch {
 	case e.EventID == "":
