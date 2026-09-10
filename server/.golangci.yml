@@ -36,6 +36,20 @@ linters:
           deny:
             - pkg: "github.com/kdimtricp/setlog/server/api"
               desc: "the event store persists domain types, not wire types"
+        model-is-inert:
+          files:
+            - "**/internal/model/**"
+          deny:
+            - pkg: "database/sql"
+              desc: "model is storage-agnostic"
+            - pkg: "github.com/kdimtricp/setlog/server/internal/data"
+              desc: "model is a vocabulary, not a layer"
+            - pkg: "github.com/kdimtricp/setlog/server/internal/biz"
+              desc: "model is a vocabulary, not a layer"
+            - pkg: "github.com/kdimtricp/setlog/server/api"
+              desc: "generated wire types stay below internal/service"
+            - pkg: "github.com/go-kratos/kratos/v3/transport"
+              desc: "transport must not leak into the model"
     gocognit:
       min-complexity: 20
     funlen:
