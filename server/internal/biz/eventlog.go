@@ -1,0 +1,85 @@
+package biz
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/kdimtricp/setlog/server/internal/model/setlog"
+)
+
+var ErrInvalidEvent = errors.New("invalid event")
+
+const (
+	defaultReadLimit = 500
+	maxReadLimit     = 1000
+)
+
+type EventStore interface {
+	AppendEvents(ctx context.Context, events []setlog.Event) (setlog.AppendResult, error)
+	EventsAfter(ctx context.Context, after int64, limit int) ([]setlog.Event, error)
+}
+
+type EventLog struct {
+	store EventStore
+}
+
+func NewEventLog(store EventStore) *EventLog {
+	return &EventLog{store: store}
+}
+
+func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.AppendResult, error) {
+	for _, e := range events {
+		if err := validateEvent(e); err != nil {
+			return setlog.AppendResult{}, err
+		}
+	}
+
+	return l.store.AppendEvents(ctx, events)
+}
+
+func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Page, error) {
+	switch {
+	case limit <= 0:
+		limit = defaultReadLimit
+	case limit > maxReadLimit:
+		limit = maxReadLimit
+	}
+
+	events, err := l.store.EventsAfter(ctx, after, limit+1)
+	if err != nil {
+		return setlog.Page{}, err
+	}
+
+	page := setlog.Page{Events: events, NextAfter: after}
+	if len(events) > limit {
+		page.Events = events[:limit]
+		page.HasMore = true
+	}
+	if n := len(page.Events); n > 0 {
+		page.NextAfter = page.Events[n-1].ServerSeq
+	}
+
+	return page, nil
+}
+
+func validateEvent(e setlog.Event) error {
+	switch {
+	case e.EventID == "":
+		return fmt.Errorf("%w: empty event_id", ErrInvalidEvent)
+	case e.EntityID == "":
+		return fmt.Errorf("%w: event %s: empty entity_id", ErrInvalidEvent, e.EventID)
+	case e.Op == setlog.OpUnspecified:
+		return fmt.Errorf("%w: event %s: unspecified op", ErrInvalidEvent, e.EventID)
+	case e.Kind == setlog.KindUnspecified:
+		return fmt.Errorf("%w: event %s: unspecified kind", ErrInvalidEvent, e.EventID)
+	case e.OccurredAt.IsZero():
+		return fmt.Errorf("%w: event %s: zero occurred_at", ErrInvalidEvent, e.EventID)
+	case e.Op == setlog.OpUpsert && len(e.Payload) == 0:
+		return fmt.Errorf("%w: event %s: upsert without payload", ErrInvalidEvent, e.EventID)
+	case e.Op == setlog.OpDelete && len(e.Payload) > 0:
+		return fmt.Errorf("%w: event %s: delete with payload", ErrInvalidEvent, e.EventID)
+	}
+
+	return nil
+}
