@@ -21,6 +21,8 @@ func main() {
 	switch verb {
 	case "migrate":
 		err = migrate(context.Background(), cfg.Data)
+	case "rebuild-projections":
+		err = rebuildProjections(context.Background(), cfg.Data)
 	default:
 		usage()
 	}
@@ -32,6 +34,6 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: cli <migrate>")
+	fmt.Fprintln(os.Stderr, "usage: cli <migrate|rebuild-projections>")
 	os.Exit(2)
 }
