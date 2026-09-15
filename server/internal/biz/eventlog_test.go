@@ -78,6 +78,11 @@ func TestAppendRejectsBatch(t *testing.T) {
 		{"unspecified op", func(e *setlog.Event) { e.Op = setlog.OpUnspecified }, "event e2: unspecified op"},
 		{"unspecified kind", func(e *setlog.Event) { e.Kind = setlog.KindUnspecified }, "event e2: unspecified kind"},
 		{"zero occurred_at", func(e *setlog.Event) { e.OccurredAt = time.Time{} }, "event e2: zero occurred_at"},
+		{
+			"occurred_at outside int64 nanosecond range",
+			func(e *setlog.Event) { e.OccurredAt = time.Date(3000, 1, 1, 0, 0, 0, 0, time.UTC) },
+			"event e2: occurred_at outside int64 nanosecond range",
+		},
 		{"upsert without payload", func(e *setlog.Event) { e.Payload = nil }, "event e2: upsert without payload"},
 		{"delete with payload", func(e *setlog.Event) { e.Op = setlog.OpDelete }, "event e2: delete with payload"},
 		{"payload does not decode", func(e *setlog.Event) { e.Payload = []byte("garbage") }, "event e2: cannot parse"},

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
@@ -87,6 +88,8 @@ func validateEvent(e setlog.Event) error {
 		return fmt.Errorf("%w: event %s: unspecified kind", ErrInvalidEvent, e.EventID)
 	case e.OccurredAt.IsZero():
 		return fmt.Errorf("%w: event %s: zero occurred_at", ErrInvalidEvent, e.EventID)
+	case !time.Unix(0, e.OccurredAt.UnixNano()).Equal(e.OccurredAt):
+		return fmt.Errorf("%w: event %s: occurred_at outside int64 nanosecond range", ErrInvalidEvent, e.EventID)
 	case e.Op == setlog.OpUpsert && len(e.Payload) == 0:
 		return fmt.Errorf("%w: event %s: upsert without payload", ErrInvalidEvent, e.EventID)
 	case e.Op == setlog.OpDelete && len(e.Payload) > 0:
