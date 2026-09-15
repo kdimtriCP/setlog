@@ -13,6 +13,9 @@ type Config struct {
 
 type Server struct {
 	HTTPAddr          string
+	GRPCAddr          string
+	TLSCertFile       string
+	TLSKeyFile        string
 	RequestTimeout    time.Duration
 	StopTimeout       time.Duration
 	ReadHeaderTimeout time.Duration
@@ -30,6 +33,9 @@ func Load() Config {
 		Name: env("APP_NAME", "app"),
 		Server: Server{
 			HTTPAddr:          env("HTTP_ADDR", ":8080"),
+			GRPCAddr:          env("GRPC_ADDR", ":9090"),
+			TLSCertFile:       env("TLS_CERT_FILE", ""),
+			TLSKeyFile:        env("TLS_KEY_FILE", ""),
 			RequestTimeout:    dur("REQUEST_TIMEOUT", 5*time.Second),
 			StopTimeout:       dur("STOP_TIMEOUT", 15*time.Second),
 			ReadHeaderTimeout: dur("READ_HEADER_TIMEOUT", 5*time.Second),
