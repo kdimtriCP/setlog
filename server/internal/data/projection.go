@@ -18,6 +18,12 @@ var projectionTables = map[setlog.EntityKind]string{
 	setlog.KindSet:             "sets",
 }
 
+var rebuiltTables = []string{"exercises", "templates", "template_items", "workouts", "workout_exercises", "sets"}
+
+const selectLog = `
+SELECT server_seq, event_id, device_id, device_seq, occurred_at, op, kind, entity_id, payload
+FROM events ORDER BY server_seq`
+
 const upsertExercise = `
 INSERT OR REPLACE INTO exercises
     (id, occurred_at, event_id, deleted, name, kind, default_rest_sec, weight_step_kg, notes, archived)
@@ -49,6 +55,57 @@ INSERT OR REPLACE INTO sets
     (id, occurred_at, event_id, deleted, workout_exercise_id, position, type, weight_kg, reps,
      duration_sec, distance_m, rpe, completed_at)
 VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+
+type ProjectionStore struct {
+	db *sql.DB
+}
+
+func NewProjectionStore(db *sql.DB) *ProjectionStore {
+	return &ProjectionStore{db: db}
+}
+
+func (s *ProjectionStore) RebuildProjections(
+	ctx context.Context, decode func(setlog.Event) (setlog.Entity, error),
+) (int, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("begin rebuild: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	for _, table := range rebuiltTables {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table); err != nil {
+			return 0, fmt.Errorf("clear %s: %w", table, err)
+		}
+	}
+
+	rows, err := tx.QueryContext(ctx, selectLog)
+	if err != nil {
+		return 0, fmt.Errorf("select log: %w", err)
+	}
+	events, err := scanEvents(rows)
+	rows.Close()
+	if err != nil {
+		return 0, err
+	}
+
+	for _, e := range events {
+		if e.Op == setlog.OpUpsert {
+			if e.Entity, err = decode(e); err != nil {
+				return 0, fmt.Errorf("rebuild event %s: %w", e.EventID, err)
+			}
+		}
+		if err := applyEvent(ctx, tx, e); err != nil {
+			return 0, fmt.Errorf("rebuild event %s: %w", e.EventID, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("commit rebuild: %w", err)
+	}
+
+	return len(events), nil
+}
 
 func applyEvent(ctx context.Context, tx *sql.Tx, e setlog.Event) error {
 	table := projectionTables[e.Kind]

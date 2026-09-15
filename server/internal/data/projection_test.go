@@ -4,14 +4,17 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/kdimtricp/setlog/server/internal/conf"
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
 
@@ -35,6 +38,30 @@ func remove(id string, kind setlog.EntityKind, occurredAt time.Time, entityID st
 	return setlog.Event{
 		EventID: id, DeviceID: "watch-1", DeviceSeq: 1, OccurredAt: occurredAt,
 		Op: setlog.OpDelete, Kind: kind, EntityID: entityID,
+	}
+}
+
+func unmarshalAs[T setlog.Entity](payload []byte) (setlog.Entity, error) {
+	var entity T
+	err := json.Unmarshal(payload, &entity)
+
+	return entity, err
+}
+
+func decodeJSON(e setlog.Event) (setlog.Entity, error) {
+	switch e.Kind {
+	case setlog.KindExercise:
+		return unmarshalAs[setlog.Exercise](e.Payload)
+	case setlog.KindTemplate:
+		return unmarshalAs[setlog.Template](e.Payload)
+	case setlog.KindWorkout:
+		return unmarshalAs[setlog.Workout](e.Payload)
+	case setlog.KindWorkoutExercise:
+		return unmarshalAs[setlog.WorkoutExercise](e.Payload)
+	case setlog.KindSet:
+		return unmarshalAs[setlog.Set](e.Payload)
+	default:
+		return nil, fmt.Errorf("no test payload for kind %s", e.Kind)
 	}
 }
 
@@ -273,4 +300,78 @@ func TestPermutationsGiveSameState(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, fixtureDump(), dump(t, oneBatch), "permutation %d, one batch", i)
 	}
+}
+
+func TestIncrementEqualsRebuild(t *testing.T) {
+	db := openMigrated(t, filepath.Join(t.TempDir(), "setlog.db"))
+	appendEach(t, db, fixture()...)
+	require.Equal(t, fixtureDump(), dump(t, db))
+
+	for range 2 {
+		n, err := NewProjectionStore(db).RebuildProjections(context.Background(), decodeJSON)
+		require.NoError(t, err)
+		require.Equal(t, 10, n)
+		require.Equal(t, fixtureDump(), dump(t, db))
+	}
+}
+
+func TestRebuildRollsBackOnDecodeError(t *testing.T) {
+	db := openMigrated(t, filepath.Join(t.TempDir(), "setlog.db"))
+	appendEach(t, db, fixture()...)
+	failOnT2 := func(e setlog.Event) (setlog.Entity, error) {
+		if e.EventID == "t2" {
+			return nil, errors.New("cannot parse")
+		}
+
+		return decodeJSON(e)
+	}
+
+	_, err := NewProjectionStore(db).RebuildProjections(context.Background(), failOnT2)
+
+	require.ErrorContains(t, err, "rebuild event t2: cannot parse")
+	require.Equal(t, fixtureDump(), dump(t, db))
+}
+
+func TestAppendDuringRebuildWaits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "setlog.db")
+	writer := openMigrated(t, path)
+	rebuilder, err := Open(conf.Data{SQLitePath: path})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = rebuilder.Close() })
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 30)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for range 5 {
+			_, err := NewProjectionStore(rebuilder).RebuildProjections(context.Background(), decodeJSON)
+			errs <- err
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for i := range 25 {
+			set := setlog.Set{ID: fmt.Sprintf("set-%02d", i), Reps: int32(i)}
+			_, err := NewEventStore(writer).AppendEvents(context.Background(), []setlog.Event{
+				upsert(fmt.Sprintf("e%02d", i), setlog.KindSet, at(i), set),
+			})
+			errs <- err
+		}
+	}()
+	wg.Wait()
+	close(errs)
+
+	for err := range errs {
+		require.NoError(t, err)
+	}
+
+	var sets int
+	require.NoError(t, writer.QueryRow(`SELECT count(*) FROM sets`).Scan(&sets))
+	require.Equal(t, 25, sets)
+
+	settled := dump(t, writer)
+	_, err = NewProjectionStore(writer).RebuildProjections(context.Background(), decodeJSON)
+	require.NoError(t, err)
+	require.Equal(t, settled, dump(t, writer))
 }

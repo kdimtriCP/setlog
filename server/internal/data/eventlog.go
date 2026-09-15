@@ -86,6 +86,10 @@ func (s *EventStore) EventsAfter(ctx context.Context, after int64, limit int) ([
 	}
 	defer rows.Close()
 
+	return scanEvents(rows)
+}
+
+func scanEvents(rows *sql.Rows) ([]setlog.Event, error) {
 	var events []setlog.Event
 	for rows.Next() {
 		var (
@@ -93,8 +97,9 @@ func (s *EventStore) EventsAfter(ctx context.Context, after int64, limit int) ([
 			nanos int64
 			op    string
 			kind  string
+			err   error
 		)
-		if err := rows.Scan(&e.ServerSeq, &e.EventID, &e.DeviceID, &e.DeviceSeq,
+		if err = rows.Scan(&e.ServerSeq, &e.EventID, &e.DeviceID, &e.DeviceSeq,
 			&nanos, &op, &kind, &e.EntityID, &e.Payload); err != nil {
 			return nil, fmt.Errorf("scan event: %w", err)
 		}
