@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
@@ -21,21 +22,32 @@ type EventStore interface {
 }
 
 type EventLog struct {
-	store EventStore
+	store  EventStore
+	decode PayloadDecoder
 }
 
-func NewEventLog(store EventStore) *EventLog {
-	return &EventLog{store: store}
+func NewEventLog(store EventStore, decode PayloadDecoder) *EventLog {
+	return &EventLog{store: store, decode: decode}
 }
 
 func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.AppendResult, error) {
-	for _, e := range events {
+	batch := slices.Clone(events)
+	for i, e := range batch {
 		if err := validateEvent(e); err != nil {
 			return setlog.AppendResult{}, err
 		}
+		if e.Op != setlog.OpUpsert {
+			continue
+		}
+
+		entity, err := decodeEntity(l.decode, e)
+		if err != nil {
+			return setlog.AppendResult{}, err
+		}
+		batch[i].Entity = entity
 	}
 
-	return l.store.AppendEvents(ctx, events)
+	return l.store.AppendEvents(ctx, batch)
 }
 
 func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Page, error) {

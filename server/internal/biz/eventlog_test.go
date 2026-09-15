@@ -37,6 +37,23 @@ func (f *fakeStore) EventsAfter(_ context.Context, after int64, limit int) ([]se
 	return f.events, f.err
 }
 
+type fakeDecoder struct {
+	calls int
+}
+
+func (d *fakeDecoder) decode(_ setlog.EntityKind, payload []byte) (setlog.Entity, error) {
+	d.calls++
+
+	switch string(payload) {
+	case "garbage":
+		return nil, errors.New("cannot parse")
+	case "set-2":
+		return setlog.Set{ID: "set-2"}, nil
+	}
+
+	return setlog.Set{ID: "set-1"}, nil
+}
+
 func validEvent() setlog.Event {
 	return setlog.Event{
 		EventID:    "e1",
@@ -63,6 +80,11 @@ func TestAppendRejectsBatch(t *testing.T) {
 		{"zero occurred_at", func(e *setlog.Event) { e.OccurredAt = time.Time{} }, "event e2: zero occurred_at"},
 		{"upsert without payload", func(e *setlog.Event) { e.Payload = nil }, "event e2: upsert without payload"},
 		{"delete with payload", func(e *setlog.Event) { e.Op = setlog.OpDelete }, "event e2: delete with payload"},
+		{"payload does not decode", func(e *setlog.Event) { e.Payload = []byte("garbage") }, "event e2: cannot parse"},
+		{
+			"payload id is not entity_id", func(e *setlog.Event) { e.Payload = []byte("set-2") },
+			"event e2: payload id set-2 is not entity_id set-1",
+		},
 	}
 
 	for _, tc := range cases {
@@ -72,7 +94,8 @@ func TestAppendRejectsBatch(t *testing.T) {
 			tc.mutate(&bad)
 			store := &fakeStore{}
 
-			_, err := NewEventLog(store).Append(context.Background(), []setlog.Event{validEvent(), bad})
+			_, err := NewEventLog(store, (&fakeDecoder{}).decode).
+				Append(context.Background(), []setlog.Event{validEvent(), bad})
 
 			require.ErrorIs(t, err, ErrInvalidEvent)
 			require.ErrorContains(t, err, tc.wantMsg)
@@ -87,18 +110,40 @@ func TestAppendPassesValidBatchThrough(t *testing.T) {
 	second.EventID = "e2"
 	batch := []setlog.Event{validEvent(), second}
 
-	res, err := NewEventLog(store).Append(context.Background(), batch)
+	res, err := NewEventLog(store, (&fakeDecoder{}).decode).Append(context.Background(), batch)
 
 	require.NoError(t, err)
 	require.Equal(t, setlog.AppendResult{LastServerSeq: 42, Inserted: 2}, res)
 	require.Len(t, store.appends, 1)
-	require.Equal(t, batch, store.appends[0])
+	want := []setlog.Event{validEvent(), second}
+	want[0].Entity = setlog.Set{ID: "set-1"}
+	want[1].Entity = setlog.Set{ID: "set-1"}
+	require.Equal(t, want, store.appends[0])
+}
+
+func TestAppendAttachesEntity(t *testing.T) {
+	store := &fakeStore{}
+	decoder := &fakeDecoder{}
+	deleted := validEvent()
+	deleted.EventID = "e2"
+	deleted.Op = setlog.OpDelete
+	deleted.Payload = nil
+	batch := []setlog.Event{validEvent(), deleted}
+
+	_, err := NewEventLog(store, decoder.decode).Append(context.Background(), batch)
+
+	require.NoError(t, err)
+	require.Equal(t, 1, decoder.calls)
+	require.Len(t, store.appends, 1)
+	require.Equal(t, setlog.Set{ID: "set-1"}, store.appends[0][0].Entity)
+	require.Nil(t, store.appends[0][1].Entity)
+	require.Nil(t, batch[0].Entity)
 }
 
 func TestAppendEmptyBatchStillAsksTheStore(t *testing.T) {
 	store := &fakeStore{result: setlog.AppendResult{LastServerSeq: 7}}
 
-	res, err := NewEventLog(store).Append(context.Background(), nil)
+	res, err := NewEventLog(store, (&fakeDecoder{}).decode).Append(context.Background(), nil)
 
 	require.NoError(t, err)
 	require.Equal(t, int64(7), res.LastServerSeq)
@@ -133,7 +178,7 @@ func TestReadClampsLimit(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &fakeStore{}
 
-			_, err := NewEventLog(store).Read(context.Background(), 3, tc.limit)
+			_, err := NewEventLog(store, nil).Read(context.Background(), 3, tc.limit)
 
 			require.NoError(t, err)
 			require.Equal(t, []readCall{{after: 3, limit: tc.want}}, store.reads)
@@ -144,7 +189,7 @@ func TestReadClampsLimit(t *testing.T) {
 func TestReadHasMore(t *testing.T) {
 	store := &fakeStore{events: pageOf(1, 2, 3)}
 
-	page, err := NewEventLog(store).Read(context.Background(), 0, 2)
+	page, err := NewEventLog(store, nil).Read(context.Background(), 0, 2)
 
 	require.NoError(t, err)
 	require.True(t, page.HasMore)
@@ -155,7 +200,7 @@ func TestReadHasMore(t *testing.T) {
 func TestReadTail(t *testing.T) {
 	store := &fakeStore{events: pageOf(5, 6)}
 
-	page, err := NewEventLog(store).Read(context.Background(), 4, 10)
+	page, err := NewEventLog(store, nil).Read(context.Background(), 4, 10)
 
 	require.NoError(t, err)
 	require.False(t, page.HasMore)
@@ -166,7 +211,7 @@ func TestReadTail(t *testing.T) {
 func TestReadEmptyKeepsCursor(t *testing.T) {
 	store := &fakeStore{}
 
-	page, err := NewEventLog(store).Read(context.Background(), 41, 10)
+	page, err := NewEventLog(store, nil).Read(context.Background(), 41, 10)
 
 	require.NoError(t, err)
 	require.False(t, page.HasMore)
@@ -177,7 +222,7 @@ func TestReadEmptyKeepsCursor(t *testing.T) {
 func TestReadPropagatesStoreError(t *testing.T) {
 	store := &fakeStore{err: errors.New("disk gone")}
 
-	_, err := NewEventLog(store).Read(context.Background(), 0, 10)
+	_, err := NewEventLog(store, nil).Read(context.Background(), 0, 10)
 
 	require.ErrorContains(t, err, "disk gone")
 }
