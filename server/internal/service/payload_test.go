@@ -150,4 +150,14 @@ func TestDecodePayloadRejects(t *testing.T) {
 
 	_, err = DecodePayload(setlog.KindUnspecified, marshal(t, &setlogv1.Set{Id: "set-1"}))
 	require.ErrorContains(t, err, "no payload message for kind unspecified")
+
+	beyond := timestamppb.New(time.Date(3000, 1, 1, 0, 0, 0, 0, time.UTC))
+	_, err = DecodePayload(setlog.KindWorkout, marshal(t, &setlogv1.Workout{Id: "w-1", StartedAt: beyond}))
+	require.ErrorContains(t, err, "started_at 3000-01-01 00:00:00 +0000 UTC outside int64 nanosecond range")
+
+	_, err = DecodePayload(setlog.KindWorkout, marshal(t, &setlogv1.Workout{Id: "w-1", FinishedAt: beyond}))
+	require.ErrorContains(t, err, "finished_at 3000-01-01 00:00:00 +0000 UTC outside int64 nanosecond range")
+
+	_, err = DecodePayload(setlog.KindSet, marshal(t, &setlogv1.Set{Id: "set-1", CompletedAt: beyond}))
+	require.ErrorContains(t, err, "completed_at 3000-01-01 00:00:00 +0000 UTC outside int64 nanosecond range")
 }

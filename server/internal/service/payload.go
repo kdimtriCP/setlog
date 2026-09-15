@@ -30,7 +30,7 @@ func DecodePayload(kind setlog.EntityKind, payload []byte) (setlog.Entity, error
 		if err := proto.Unmarshal(payload, m); err != nil {
 			return nil, fmt.Errorf("unmarshal workout: %w", err)
 		}
-		return workoutFromProto(m), nil
+		return workoutFromProto(m)
 	case setlog.KindWorkoutExercise:
 		m := &setlogv1.WorkoutExercise{}
 		if err := proto.Unmarshal(payload, m); err != nil {
@@ -42,7 +42,7 @@ func DecodePayload(kind setlog.EntityKind, payload []byte) (setlog.Entity, error
 		if err := proto.Unmarshal(payload, m); err != nil {
 			return nil, fmt.Errorf("unmarshal set: %w", err)
 		}
-		return setFromProto(m), nil
+		return setFromProto(m)
 	default:
 		return nil, fmt.Errorf("no payload message for kind %s", kind)
 	}
@@ -83,16 +83,25 @@ func templateFromProto(m *setlogv1.Template) setlog.Template {
 	}
 }
 
-func workoutFromProto(m *setlogv1.Workout) setlog.Workout {
+func workoutFromProto(m *setlogv1.Workout) (setlog.Workout, error) {
+	started, err := timeFromProto("started_at", m.GetStartedAt())
+	if err != nil {
+		return setlog.Workout{}, err
+	}
+	finished, err := timeFromProto("finished_at", m.GetFinishedAt())
+	if err != nil {
+		return setlog.Workout{}, err
+	}
+
 	return setlog.Workout{
 		ID:            m.GetId(),
 		Name:          m.GetName(),
 		TemplateID:    m.GetTemplateId(),
-		StartedAt:     timeFromProto(m.GetStartedAt()),
-		FinishedAt:    timeFromProto(m.GetFinishedAt()),
+		StartedAt:     started,
+		FinishedAt:    finished,
 		Notes:         m.GetNotes(),
 		HKWorkoutUUID: m.GetHkWorkoutUuid(),
-	}
+	}, nil
 }
 
 func workoutExerciseFromProto(m *setlogv1.WorkoutExercise) setlog.WorkoutExercise {
@@ -106,7 +115,12 @@ func workoutExerciseFromProto(m *setlogv1.WorkoutExercise) setlog.WorkoutExercis
 	}
 }
 
-func setFromProto(m *setlogv1.Set) setlog.Set {
+func setFromProto(m *setlogv1.Set) (setlog.Set, error) {
+	completed, err := timeFromProto("completed_at", m.GetCompletedAt())
+	if err != nil {
+		return setlog.Set{}, err
+	}
+
 	return setlog.Set{
 		ID:                m.GetId(),
 		WorkoutExerciseID: m.GetWorkoutExerciseId(),
@@ -117,14 +131,18 @@ func setFromProto(m *setlogv1.Set) setlog.Set {
 		DurationSec:       m.GetDurationSec(),
 		DistanceM:         m.GetDistanceM(),
 		RPE:               m.GetRpe(),
-		CompletedAt:       timeFromProto(m.GetCompletedAt()),
-	}
+		CompletedAt:       completed,
+	}, nil
 }
 
-func timeFromProto(ts *timestamppb.Timestamp) time.Time {
+func timeFromProto(field string, ts *timestamppb.Timestamp) (time.Time, error) {
 	if ts == nil {
-		return time.Time{}
+		return time.Time{}, nil
+	}
+	t := ts.AsTime()
+	if !time.Unix(0, t.UnixNano()).Equal(t) {
+		return time.Time{}, fmt.Errorf("%s %s outside int64 nanosecond range", field, t)
 	}
 
-	return ts.AsTime()
+	return t, nil
 }
