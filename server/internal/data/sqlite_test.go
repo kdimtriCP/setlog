@@ -45,5 +45,5 @@ func TestMigrateIsIdempotent(t *testing.T) {
 
 	var version int64
 	require.NoError(t, db.QueryRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&version))
-	require.Equal(t, int64(1), version)
+	require.Equal(t, int64(2), version)
 }

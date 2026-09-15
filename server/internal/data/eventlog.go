@@ -59,6 +59,13 @@ func (s *EventStore) AppendEvents(ctx context.Context, events []setlog.Event) (s
 			return setlog.AppendResult{}, fmt.Errorf("rows affected for event %s: %w", e.EventID, err)
 		}
 		res.Inserted += int(inserted)
+		if inserted == 0 {
+			continue
+		}
+
+		if err := applyEvent(ctx, tx, e); err != nil {
+			return setlog.AppendResult{}, fmt.Errorf("project event %s: %w", e.EventID, err)
+		}
 	}
 
 	if err := tx.QueryRowContext(ctx, selectLastServerSeq).Scan(&res.LastServerSeq); err != nil {

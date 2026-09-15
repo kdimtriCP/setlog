@@ -28,6 +28,7 @@ func event(id string, op setlog.Op) setlog.Event {
 	}
 	if op == setlog.OpUpsert {
 		e.Payload = []byte("payload-" + id)
+		e.Entity = setlog.Set{ID: "set-1"}
 	}
 
 	return e
