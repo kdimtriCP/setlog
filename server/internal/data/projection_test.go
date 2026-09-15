@@ -138,7 +138,7 @@ func TestUpsertWritesEveryField(t *testing.T) {
 
 	appendEach(t, db,
 		upsert("x1", setlog.KindExercise, at(1), setlog.Exercise{
-			ID: "ex-1", Name: "squat", Kind: setlog.ExerciseKindWeightReps, DefaultRestSec: 180,
+			ID: "ex-1", Name: "squat", Kind: setlog.ExerciseKindDuration, DefaultRestSec: 180,
 			WeightStepKg: 2.5, Notes: "low bar", Archived: true,
 		}),
 		upsert("t1", setlog.KindTemplate, at(1), setlog.Template{
@@ -148,8 +148,8 @@ func TestUpsertWritesEveryField(t *testing.T) {
 			}},
 		}),
 		upsert("w1", setlog.KindWorkout, at(1), setlog.Workout{
-			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, Notes: "heavy",
-			HKWorkoutUUID: "hk-1",
+			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: started.Add(time.Hour),
+			Notes: "heavy", HKWorkoutUUID: "hk-1",
 		}),
 		upsert("we1", setlog.KindWorkoutExercise, at(1), setlog.WorkoutExercise{
 			ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 1, Notes: "belt",
@@ -162,10 +162,10 @@ func TestUpsertWritesEveryField(t *testing.T) {
 
 	x := at(1).UnixNano()
 	require.Equal(t, []string{
-		fmt.Sprintf("exercises [ex-1 %d x1 0 squat 1 180 2.5 low bar 1]", x),
+		fmt.Sprintf("exercises [ex-1 %d x1 0 squat 5 180 2.5 low bar 1]", x),
 		fmt.Sprintf("templates [tpl-1 %d t1 0 legs 2 1]", x),
 		"template_items [tpl-1 0 ex-1 1 3 8 120 4 top set]",
-		fmt.Sprintf("workouts [w-1 %d w1 0 legs day tpl-1 %d <nil> heavy hk-1]", x, started.UnixNano()),
+		fmt.Sprintf("workouts [w-1 %d w1 0 legs day tpl-1 %d %d heavy hk-1]", x, started.UnixNano(), started.Add(time.Hour).UnixNano()),
 		fmt.Sprintf("workout_exercises [we-1 %d we1 0 w-1 ex-1 2 1 belt]", x),
 		fmt.Sprintf("sets [set-1 %d s1 0 we-1 3 2 102.5 5 40 1200.5 8.5 %d]", x, started.Add(time.Minute).UnixNano()),
 	}, dump(t, db))
