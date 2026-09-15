@@ -12,9 +12,12 @@ import (
 
 var ErrInvalidEvent = errors.New("invalid event")
 
+var ErrLimitExceeded = errors.New("limit exceeded")
+
 const (
 	defaultReadLimit = 500
 	maxReadLimit     = 1000
+	maxAppendBatch   = 1000
 )
 
 type EventStore interface {
@@ -32,6 +35,11 @@ func NewEventLog(store EventStore, decode PayloadDecoder) *EventLog {
 }
 
 func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.AppendResult, error) {
+	if len(events) > maxAppendBatch {
+		return setlog.AppendResult{}, fmt.Errorf("%w: %d events, at most %d",
+			ErrLimitExceeded, len(events), maxAppendBatch)
+	}
+
 	batch := slices.Clone(events)
 	for i, e := range batch {
 		if err := validateEvent(e); err != nil {
@@ -56,7 +64,7 @@ func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Pag
 	case limit <= 0:
 		limit = defaultReadLimit
 	case limit > maxReadLimit:
-		limit = maxReadLimit
+		return setlog.Page{}, fmt.Errorf("%w: limit %d, at most %d", ErrLimitExceeded, limit, maxReadLimit)
 	}
 
 	events, err := l.store.EventsAfter(ctx, after, limit+1)

@@ -4,20 +4,26 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/go-kratos/kratos/v3/middleware"
 	"github.com/go-kratos/kratos/v3/middleware/logging"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
 	khttp "github.com/go-kratos/kratos/v3/transport/http"
 
+	setlogv1 "github.com/kdimtricp/setlog/server/api/setlog/v1"
 	"github.com/kdimtricp/setlog/server/internal/conf"
+	"github.com/kdimtricp/setlog/server/internal/service"
 )
 
-func NewHTTP(c conf.Server, logger *slog.Logger) *khttp.Server {
+func NewHTTP(
+	c conf.Server, auth middleware.Middleware, sync *service.SyncService, logger *slog.Logger,
+) *khttp.Server {
 	srv := khttp.NewServer(
 		khttp.Address(c.HTTPAddr),
 		khttp.Timeout(c.RequestTimeout),
 		khttp.Middleware(
 			recovery.Recovery(),
 			logging.Server(logger),
+			auth,
 		),
 	)
 
@@ -32,5 +38,6 @@ func NewHTTP(c conf.Server, logger *slog.Logger) *khttp.Server {
 	srv.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
+	setlogv1.RegisterSyncServiceHTTPServer(srv, sync)
 	return srv
 }

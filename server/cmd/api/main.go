@@ -7,9 +7,11 @@ import (
 
 	"github.com/go-kratos/kratos/v3"
 
+	"github.com/kdimtricp/setlog/server/internal/biz"
 	"github.com/kdimtricp/setlog/server/internal/conf"
 	"github.com/kdimtricp/setlog/server/internal/data"
 	"github.com/kdimtricp/setlog/server/internal/server"
+	"github.com/kdimtricp/setlog/server/internal/service"
 )
 
 func main() {
@@ -30,12 +32,28 @@ func main() {
 		os.Exit(1)
 	}
 
-	httpSrv := server.NewHTTP(cfg.Server, logger)
+	auth, err := server.Auth(cfg.Server.AuthToken)
+	if err != nil {
+		slog.Error("auth", "err", err)
+		os.Exit(1)
+	}
+
+	syncSvc := service.NewSyncService(biz.NewSync(
+		biz.NewEventLog(data.NewEventStore(db), service.DecodePayload),
+		data.NewCursorStore(db),
+	))
+
+	grpcSrv, err := server.NewGRPC(cfg.Server, auth, syncSvc, logger)
+	if err != nil {
+		slog.Error("grpc server", "err", err)
+		os.Exit(1)
+	}
+	httpSrv := server.NewHTTP(cfg.Server, auth, syncSvc, logger)
 
 	app := kratos.New(
 		kratos.Name(cfg.Name),
 		kratos.Logger(logger),
-		kratos.Server(httpSrv),
+		kratos.Server(httpSrv, grpcSrv),
 		kratos.StopTimeout(cfg.Server.StopTimeout),
 	)
 	if err := app.Run(); err != nil {

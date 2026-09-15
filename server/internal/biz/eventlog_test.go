@@ -155,6 +155,30 @@ func TestAppendEmptyBatchStillAsksTheStore(t *testing.T) {
 	require.Len(t, store.appends, 1)
 }
 
+func TestAppendRejectsOverLimit(t *testing.T) {
+	batch := make([]setlog.Event, 0, maxAppendBatch+1)
+	for i := range maxAppendBatch + 1 {
+		e := validEvent()
+		e.EventID = fmt.Sprintf("e%d", i)
+		batch = append(batch, e)
+	}
+	store := &fakeStore{}
+	decoder := &fakeDecoder{}
+
+	_, err := NewEventLog(store, decoder.decode).Append(context.Background(), batch)
+
+	require.ErrorIs(t, err, ErrLimitExceeded)
+	require.ErrorContains(t, err, "1001 events, at most 1000")
+	require.Empty(t, store.appends)
+	require.Zero(t, decoder.calls)
+
+	_, err = NewEventLog(store, decoder.decode).Append(context.Background(), batch[:maxAppendBatch])
+
+	require.NoError(t, err)
+	require.Len(t, store.appends, 1)
+	require.Len(t, store.appends[0], maxAppendBatch)
+}
+
 func pageOf(seqs ...int64) []setlog.Event {
 	events := make([]setlog.Event, 0, len(seqs))
 	for _, seq := range seqs {
@@ -175,7 +199,6 @@ func TestReadClampsLimit(t *testing.T) {
 	}{
 		{"zero becomes the default", 0, defaultReadLimit + 1},
 		{"negative becomes the default", -5, defaultReadLimit + 1},
-		{"above the maximum is capped", 5000, maxReadLimit + 1},
 		{"in range keeps the probe", 10, 11},
 	}
 
@@ -189,6 +212,21 @@ func TestReadClampsLimit(t *testing.T) {
 			require.Equal(t, []readCall{{after: 3, limit: tc.want}}, store.reads)
 		})
 	}
+}
+
+func TestReadRejectsOverLimit(t *testing.T) {
+	store := &fakeStore{}
+
+	_, err := NewEventLog(store, nil).Read(context.Background(), 3, maxReadLimit+1)
+
+	require.ErrorIs(t, err, ErrLimitExceeded)
+	require.ErrorContains(t, err, "limit 1001, at most 1000")
+	require.Empty(t, store.reads)
+
+	_, err = NewEventLog(store, nil).Read(context.Background(), 3, maxReadLimit)
+
+	require.NoError(t, err)
+	require.Equal(t, []readCall{{after: 3, limit: maxReadLimit + 1}}, store.reads)
 }
 
 func TestReadHasMore(t *testing.T) {

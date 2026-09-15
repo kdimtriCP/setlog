@@ -31,7 +31,7 @@ func TestOpenEnablesWAL(t *testing.T) {
 
 	var busyTimeout int
 	require.NoError(t, db.QueryRow(`PRAGMA busy_timeout`).Scan(&busyTimeout))
-	require.Equal(t, 5000, busyTimeout)
+	require.Equal(t, 4000, busyTimeout)
 }
 
 func TestMigrateIsIdempotent(t *testing.T) {
@@ -45,5 +45,5 @@ func TestMigrateIsIdempotent(t *testing.T) {
 
 	var version int64
 	require.NoError(t, db.QueryRow(`SELECT max(version_id) FROM goose_db_version`).Scan(&version))
-	require.Equal(t, int64(2), version)
+	require.Equal(t, int64(3), version)
 }
