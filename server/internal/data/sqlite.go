@@ -18,7 +18,7 @@ var migrationsFS embed.FS
 
 func Open(cfg conf.Data) (*sql.DB, error) {
 	dsn := fmt.Sprintf(
-		"file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_txlock=immediate",
+		"file:%s?_pragma=journal_mode(WAL)&_pragma=busy_timeout(4000)&_txlock=immediate",
 		cfg.SQLitePath,
 	)
 
