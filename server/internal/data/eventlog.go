@@ -59,6 +59,13 @@ func (s *EventStore) AppendEvents(ctx context.Context, events []setlog.Event) (s
 			return setlog.AppendResult{}, fmt.Errorf("rows affected for event %s: %w", e.EventID, err)
 		}
 		res.Inserted += int(inserted)
+		if inserted == 0 {
+			continue
+		}
+
+		if err := applyEvent(ctx, tx, e); err != nil {
+			return setlog.AppendResult{}, fmt.Errorf("project event %s: %w", e.EventID, err)
+		}
 	}
 
 	if err := tx.QueryRowContext(ctx, selectLastServerSeq).Scan(&res.LastServerSeq); err != nil {
@@ -79,6 +86,10 @@ func (s *EventStore) EventsAfter(ctx context.Context, after int64, limit int) ([
 	}
 	defer rows.Close()
 
+	return scanEvents(rows)
+}
+
+func scanEvents(rows *sql.Rows) ([]setlog.Event, error) {
 	var events []setlog.Event
 	for rows.Next() {
 		var (
@@ -86,8 +97,9 @@ func (s *EventStore) EventsAfter(ctx context.Context, after int64, limit int) ([
 			nanos int64
 			op    string
 			kind  string
+			err   error
 		)
-		if err := rows.Scan(&e.ServerSeq, &e.EventID, &e.DeviceID, &e.DeviceSeq,
+		if err = rows.Scan(&e.ServerSeq, &e.EventID, &e.DeviceID, &e.DeviceSeq,
 			&nanos, &op, &kind, &e.EntityID, &e.Payload); err != nil {
 			return nil, fmt.Errorf("scan event: %w", err)
 		}

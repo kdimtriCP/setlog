@@ -80,6 +80,10 @@ func ParseEntityKind(s string) (EntityKind, error) {
 	}
 }
 
+type Entity interface {
+	EntityID() string
+}
+
 type Event struct {
 	EventID    string
 	DeviceID   string
@@ -90,6 +94,7 @@ type Event struct {
 	Kind       EntityKind
 	EntityID   string
 	Payload    []byte
+	Entity     Entity
 }
 
 type AppendResult struct {

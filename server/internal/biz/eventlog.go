@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"time"
 
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
@@ -21,21 +23,32 @@ type EventStore interface {
 }
 
 type EventLog struct {
-	store EventStore
+	store  EventStore
+	decode PayloadDecoder
 }
 
-func NewEventLog(store EventStore) *EventLog {
-	return &EventLog{store: store}
+func NewEventLog(store EventStore, decode PayloadDecoder) *EventLog {
+	return &EventLog{store: store, decode: decode}
 }
 
 func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.AppendResult, error) {
-	for _, e := range events {
+	batch := slices.Clone(events)
+	for i, e := range batch {
 		if err := validateEvent(e); err != nil {
 			return setlog.AppendResult{}, err
 		}
+		if e.Op != setlog.OpUpsert {
+			continue
+		}
+
+		entity, err := decodeEntity(l.decode, e)
+		if err != nil {
+			return setlog.AppendResult{}, err
+		}
+		batch[i].Entity = entity
 	}
 
-	return l.store.AppendEvents(ctx, events)
+	return l.store.AppendEvents(ctx, batch)
 }
 
 func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Page, error) {
@@ -75,6 +88,8 @@ func validateEvent(e setlog.Event) error {
 		return fmt.Errorf("%w: event %s: unspecified kind", ErrInvalidEvent, e.EventID)
 	case e.OccurredAt.IsZero():
 		return fmt.Errorf("%w: event %s: zero occurred_at", ErrInvalidEvent, e.EventID)
+	case !time.Unix(0, e.OccurredAt.UnixNano()).Equal(e.OccurredAt):
+		return fmt.Errorf("%w: event %s: occurred_at outside int64 nanosecond range", ErrInvalidEvent, e.EventID)
 	case e.Op == setlog.OpUpsert && len(e.Payload) == 0:
 		return fmt.Errorf("%w: event %s: upsert without payload", ErrInvalidEvent, e.EventID)
 	case e.Op == setlog.OpDelete && len(e.Payload) > 0:
