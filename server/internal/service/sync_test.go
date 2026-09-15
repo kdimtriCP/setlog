@@ -54,6 +54,14 @@ func TestEventFromProtoRejects(t *testing.T) {
 			func(e *setlogv1.Event) { e.Payload = &setlogv1.Event_Set{Set: &setlogv1.Set{Id: "ex-1"}} },
 			"event " + eventID + ": set payload under kind exercise",
 		},
+		{
+			"delete with an empty payload",
+			func(e *setlogv1.Event) {
+				e.Op = setlogv1.Op_OP_DELETE
+				e.Payload = &setlogv1.Event_Exercise{Exercise: &setlogv1.Exercise{}}
+			},
+			"event " + eventID + ": delete with payload",
+		},
 	}
 
 	for _, tc := range cases {

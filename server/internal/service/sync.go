@@ -89,6 +89,9 @@ func eventFromProto(e *setlogv1.Event) (setlog.Event, error) {
 			return setlog.Event{}, fmt.Errorf("%w: event %s: %s payload under kind %s",
 				biz.ErrInvalidEvent, id, payloadKind, kind)
 		}
+		if e.GetOp() == setlogv1.Op_OP_DELETE {
+			return setlog.Event{}, fmt.Errorf("%w: event %s: delete with payload", biz.ErrInvalidEvent, id)
+		}
 		if payload, err = proto.Marshal(msg); err != nil {
 			return setlog.Event{}, fmt.Errorf("%w: event %s: marshal payload: %w", biz.ErrInvalidEvent, id, err)
 		}
