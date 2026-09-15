@@ -44,14 +44,14 @@ func TestDecodePayloadRoundTrip(t *testing.T) {
 			},
 		},
 		{
-			name: "workout in progress has no finished_at",
+			name: "workout with nil started_at maps to zero, finished_at survives",
 			kind: setlog.KindWorkout,
 			msg: &setlogv1.Workout{
-				Id: "w-1", Name: "legs day", TemplateId: "tpl-1", StartedAt: timestamppb.New(started),
+				Id: "w-1", Name: "legs day", TemplateId: "tpl-1", FinishedAt: timestamppb.New(completed),
 				Notes: "heavy", HkWorkoutUuid: "hk-1",
 			},
 			want: setlog.Workout{
-				ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started,
+				ID: "w-1", Name: "legs day", TemplateID: "tpl-1", FinishedAt: completed,
 				Notes: "heavy", HKWorkoutUUID: "hk-1",
 			},
 		},
