@@ -1,0 +1,153 @@
+package service
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	setlogv1 "github.com/kdimtricp/setlog/server/api/setlog/v1"
+	"github.com/kdimtricp/setlog/server/internal/model/setlog"
+)
+
+func marshal(t *testing.T, m proto.Message) []byte {
+	t.Helper()
+
+	b, err := proto.Marshal(m)
+	require.NoError(t, err)
+
+	return b
+}
+
+func TestDecodePayloadRoundTrip(t *testing.T) {
+	started := time.Date(2026, 9, 9, 18, 30, 0, 123456789, time.UTC)
+	completed := started.Add(90 * time.Second)
+
+	cases := []struct {
+		name string
+		kind setlog.EntityKind
+		msg  proto.Message
+		want setlog.Entity
+	}{
+		{
+			name: "exercise",
+			kind: setlog.KindExercise,
+			msg: &setlogv1.Exercise{
+				Id: "ex-1", Name: "squat", Kind: setlogv1.ExerciseKind_EXERCISE_KIND_WEIGHT_REPS,
+				DefaultRestSec: 180, WeightStepKg: 2.5, Notes: "low bar", Archived: true,
+			},
+			want: setlog.Exercise{
+				ID: "ex-1", Name: "squat", Kind: setlog.ExerciseKindWeightReps,
+				DefaultRestSec: 180, WeightStepKg: 2.5, Notes: "low bar", Archived: true,
+			},
+		},
+		{
+			name: "workout in progress has no finished_at",
+			kind: setlog.KindWorkout,
+			msg: &setlogv1.Workout{
+				Id: "w-1", Name: "legs day", TemplateId: "tpl-1", StartedAt: timestamppb.New(started),
+				Notes: "heavy", HkWorkoutUuid: "hk-1",
+			},
+			want: setlog.Workout{
+				ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started,
+				Notes: "heavy", HKWorkoutUUID: "hk-1",
+			},
+		},
+		{
+			name: "workout exercise",
+			kind: setlog.KindWorkoutExercise,
+			msg: &setlogv1.WorkoutExercise{
+				Id: "we-1", WorkoutId: "w-1", ExerciseId: "ex-1", Position: 2, SupersetGroup: 1, Notes: "belt",
+			},
+			want: setlog.WorkoutExercise{
+				ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 1, Notes: "belt",
+			},
+		},
+		{
+			name: "set keeps nanoseconds of completed_at",
+			kind: setlog.KindSet,
+			msg: &setlogv1.Set{
+				Id: "set-1", WorkoutExerciseId: "we-1", Position: 3, Type: setlogv1.SetType_SET_TYPE_DROP,
+				WeightKg: 102.5, Reps: 5, DurationSec: 40, DistanceM: 1200.5, Rpe: 8.5,
+				CompletedAt: timestamppb.New(completed),
+			},
+			want: setlog.Set{
+				ID: "set-1", WorkoutExerciseID: "we-1", Position: 3, Type: setlog.SetTypeDrop,
+				WeightKg: 102.5, Reps: 5, DurationSec: 40, DistanceM: 1200.5, RPE: 8.5,
+				CompletedAt: completed,
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := DecodePayload(tc.kind, marshal(t, tc.msg))
+
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestDecodePayloadKeepsTemplateItemOrder(t *testing.T) {
+	msg := &setlogv1.Template{
+		Id: "tpl-1", Name: "legs", Position: 2, Archived: true,
+		Items: []*setlogv1.TemplateItem{
+			{ExerciseId: "ex-2", Position: 1, TargetSets: 3, TargetReps: 5, RestSec: 180, Notes: "heavy"},
+			{ExerciseId: "ex-1", Position: 0, TargetSets: 4, TargetReps: 8, RestSec: 90, SupersetGroup: 1},
+		},
+	}
+
+	got, err := DecodePayload(setlog.KindTemplate, marshal(t, msg))
+
+	require.NoError(t, err)
+	require.Equal(t, setlog.Template{
+		ID: "tpl-1", Name: "legs", Position: 2, Archived: true,
+		Items: []setlog.TemplateItem{
+			{ExerciseID: "ex-2", Position: 1, TargetSets: 3, TargetReps: 5, RestSec: 180, Notes: "heavy"},
+			{ExerciseID: "ex-1", Position: 0, TargetSets: 4, TargetReps: 8, RestSec: 90, SupersetGroup: 1},
+		},
+	}, got)
+}
+
+func TestDecodePayloadEnumsMatchContract(t *testing.T) {
+	kinds := map[setlogv1.ExerciseKind]setlog.ExerciseKind{
+		setlogv1.ExerciseKind_EXERCISE_KIND_UNSPECIFIED:         setlog.ExerciseKindUnspecified,
+		setlogv1.ExerciseKind_EXERCISE_KIND_WEIGHT_REPS:         setlog.ExerciseKindWeightReps,
+		setlogv1.ExerciseKind_EXERCISE_KIND_BODYWEIGHT_REPS:     setlog.ExerciseKindBodyweightReps,
+		setlogv1.ExerciseKind_EXERCISE_KIND_WEIGHTED_BODYWEIGHT: setlog.ExerciseKindWeightedBodyweight,
+		setlogv1.ExerciseKind_EXERCISE_KIND_ASSISTED_BODYWEIGHT: setlog.ExerciseKindAssistedBodyweight,
+		setlogv1.ExerciseKind_EXERCISE_KIND_DURATION:            setlog.ExerciseKindDuration,
+		setlogv1.ExerciseKind_EXERCISE_KIND_DISTANCE_DURATION:   setlog.ExerciseKindDistanceDuration,
+	}
+	require.Len(t, kinds, len(setlogv1.ExerciseKind_name))
+	for wire, want := range kinds {
+		got, err := DecodePayload(setlog.KindExercise, marshal(t, &setlogv1.Exercise{Id: "ex-1", Kind: wire}))
+		require.NoError(t, err)
+		require.Equal(t, want, got.(setlog.Exercise).Kind, wire.String())
+	}
+
+	types := map[setlogv1.SetType]setlog.SetType{
+		setlogv1.SetType_SET_TYPE_UNSPECIFIED: setlog.SetTypeUnspecified,
+		setlogv1.SetType_SET_TYPE_NORMAL:      setlog.SetTypeNormal,
+		setlogv1.SetType_SET_TYPE_WARMUP:      setlog.SetTypeWarmup,
+		setlogv1.SetType_SET_TYPE_DROP:        setlog.SetTypeDrop,
+		setlogv1.SetType_SET_TYPE_FAILURE:     setlog.SetTypeFailure,
+	}
+	require.Len(t, types, len(setlogv1.SetType_name))
+	for wire, want := range types {
+		got, err := DecodePayload(setlog.KindSet, marshal(t, &setlogv1.Set{Id: "set-1", Type: wire}))
+		require.NoError(t, err)
+		require.Equal(t, want, got.(setlog.Set).Type, wire.String())
+	}
+}
+
+func TestDecodePayloadRejects(t *testing.T) {
+	_, err := DecodePayload(setlog.KindSet, []byte("\xff\xff\xff"))
+	require.ErrorContains(t, err, "unmarshal set")
+
+	_, err = DecodePayload(setlog.KindUnspecified, marshal(t, &setlogv1.Set{Id: "set-1"}))
+	require.ErrorContains(t, err, "no payload message for kind unspecified")
+}
