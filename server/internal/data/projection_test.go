@@ -307,6 +307,22 @@ func TestIncrementEqualsRebuild(t *testing.T) {
 	appendEach(t, db, fixture()...)
 	require.Equal(t, fixtureDump(), dump(t, db))
 
+	_, err := db.Exec(`INSERT INTO exercises (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO templates (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO template_items
+		(template_id, ord, exercise_id, position, target_sets, target_reps, rest_sec, superset_group, notes)
+		VALUES ('stray', 0, 'stray', 0, 0, 0, 0, 0, '')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO workouts (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO workout_exercises (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO sets (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
+	require.NoError(t, err)
+	require.Len(t, dump(t, db), len(fixtureDump())+6)
+
 	for range 2 {
 		n, err := NewProjectionStore(db).RebuildProjections(context.Background(), decodeJSON)
 		require.NoError(t, err)
