@@ -5,12 +5,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/kdimtricp/setlog/server/internal/conf"
 )
 
 func TestNewHTTPSetsTimeouts(t *testing.T) {
 	c := conf.Load().Server
-	srv := NewHTTP(c, slog.New(slog.DiscardHandler))
+	auth, err := Auth(testToken)
+	require.NoError(t, err)
+	srv := NewHTTP(c, auth, nil, slog.New(slog.DiscardHandler))
 	for name, got := range map[string][2]time.Duration{
 		"ReadHeaderTimeout": {srv.ReadHeaderTimeout, c.ReadHeaderTimeout},
 		"ReadTimeout":       {srv.ReadTimeout, c.ReadTimeout},
