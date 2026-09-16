@@ -8,6 +8,8 @@ import (
 
 type PayloadDecoder func(kind setlog.EntityKind, payload []byte) (setlog.Entity, error)
 
+type PayloadEncoder func(entity setlog.Entity) ([]byte, error)
+
 func decodeEntity(decode PayloadDecoder, e setlog.Event) (setlog.Entity, error) {
 	entity, err := decode(e.Kind, e.Payload)
 	if err != nil {

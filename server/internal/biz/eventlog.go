@@ -40,10 +40,19 @@ func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.Ap
 			ErrLimitExceeded, len(events), maxAppendBatch)
 	}
 
+	batch, err := l.admit(events)
+	if err != nil {
+		return setlog.AppendResult{}, err
+	}
+
+	return l.store.AppendEvents(ctx, batch)
+}
+
+func (l *EventLog) admit(events []setlog.Event) ([]setlog.Event, error) {
 	batch := slices.Clone(events)
 	for i, e := range batch {
 		if err := validateEvent(e); err != nil {
-			return setlog.AppendResult{}, err
+			return nil, err
 		}
 		if e.Op != setlog.OpUpsert {
 			continue
@@ -51,12 +60,12 @@ func (l *EventLog) Append(ctx context.Context, events []setlog.Event) (setlog.Ap
 
 		entity, err := decodeEntity(l.decode, e)
 		if err != nil {
-			return setlog.AppendResult{}, err
+			return nil, err
 		}
 		batch[i].Entity = entity
 	}
 
-	return l.store.AppendEvents(ctx, batch)
+	return batch, nil
 }
 
 func (l *EventLog) Read(ctx context.Context, after int64, limit int) (setlog.Page, error) {
