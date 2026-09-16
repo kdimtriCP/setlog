@@ -15,9 +15,18 @@ linters:
     - nestif
     - funlen
     - cyclop
+    - nolintlint
+    - forbidigo
+    - errorlint
   settings:
     depguard:
       rules:
+        tests-use-require:
+          files:
+            - $test
+          deny:
+            - pkg: "github.com/stretchr/testify/assert"
+              desc: "use require: a failed precondition stops the test"
         biz-is-pure:
           files:
             - "**/internal/biz/**"
@@ -57,6 +66,15 @@ linters:
       statements: 50
     cyclop:
       max-complexity: 15
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    forbidigo:
+      forbid:
+        - pattern: ^time\.Sleep$
+          msg: "wait on a channel with a timeout, never time.Sleep (rules/codestyle.md)"
+    errcheck:
+      check-type-assertions: true
   exclusions:
     generated: lax
     presets:
@@ -64,6 +82,10 @@ linters:
       - common-false-positives
       - legacy
       - std-error-handling
+    rules:
+      - path-except: _test\.go$
+        linters:
+          - forbidigo
 formatters:
   enable:
     - gci

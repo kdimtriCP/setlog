@@ -126,7 +126,9 @@ func TestDecodePayloadEnumsMatchContract(t *testing.T) {
 	for wire, want := range kinds {
 		got, err := DecodePayload(setlog.KindExercise, marshal(t, &setlogv1.Exercise{Id: "ex-1", Kind: wire}))
 		require.NoError(t, err)
-		require.Equal(t, want, got.(setlog.Exercise).Kind, wire.String())
+		exercise, ok := got.(setlog.Exercise)
+		require.True(t, ok, wire.String())
+		require.Equal(t, want, exercise.Kind, wire.String())
 	}
 
 	types := map[setlogv1.SetType]setlog.SetType{
@@ -140,7 +142,9 @@ func TestDecodePayloadEnumsMatchContract(t *testing.T) {
 	for wire, want := range types {
 		got, err := DecodePayload(setlog.KindSet, marshal(t, &setlogv1.Set{Id: "set-1", Type: wire}))
 		require.NoError(t, err)
-		require.Equal(t, want, got.(setlog.Set).Type, wire.String())
+		set, ok := got.(setlog.Set)
+		require.True(t, ok, wire.String())
+		require.Equal(t, want, set.Type, wire.String())
 	}
 }
 

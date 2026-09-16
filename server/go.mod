@@ -2,6 +2,8 @@ module github.com/kdimtricp/setlog/server
 
 go 1.26.0
 
+toolchain go1.26.8
+
 require (
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/google/uuid v1.6.0
