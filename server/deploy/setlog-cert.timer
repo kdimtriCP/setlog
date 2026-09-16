@@ -1,0 +1,9 @@
+[Unit]
+Description=setlog: weekly TLS certificate refresh
+
+[Timer]
+OnCalendar=Mon *-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
