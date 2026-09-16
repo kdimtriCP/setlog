@@ -17,9 +17,10 @@ sudo systemctl daemon-reload && sudo systemctl restart tailscaled
 install -m 600 ~/setlog/src/server/deploy/env.example ~/setlog/env
 sed -i "s/^AUTH_TOKEN=.*/AUTH_TOKEN=$(openssl rand -hex 32)/" ~/setlog/env
 (cd ~/setlog/src/server && go build -o ~/setlog/bin/ ./cmd/...)
-install -m 644 ~/setlog/src/server/deploy/setlog.service \
+install -D -m 644 -t ~/.config/systemd/user/ ~/setlog/src/server/deploy/setlog.service \
     ~/setlog/src/server/deploy/setlog-cert.service \
-    ~/setlog/src/server/deploy/setlog-cert.timer ~/.config/systemd/user/
+    ~/setlog/src/server/deploy/setlog-cert.timer
+sudo loginctl enable-linger kdimtri
 systemctl --user daemon-reload
 systemctl --user start setlog-cert.service
 systemctl --user enable --now setlog.service setlog-cert.timer
@@ -47,8 +48,10 @@ journalctl --user -u setlog.service -f
 go version -m ~/setlog/bin/api | grep vcs.revision        # deployed commit
 openssl x509 -noout -enddate -in ~/setlog/tls/cert.pem
 systemctl --user list-timers setlog-cert.timer
-sed -n 's/^AUTH_TOKEN=//p' ~/setlog/env                     # the token a client needs
-set -a; . ~/setlog/env; set +a; ~/setlog/bin/cli <command>  # cli against the live db
+journalctl --user -u setlog-cert.service -n 5                # renewal result
+tailscale ip -4   # must equal the host part of GRPC_ADDR in ~/setlog/env
+TOKEN=$(sed -n 's/^AUTH_TOKEN=//p' ~/setlog/env)              # the token a client needs
+(set -a; . ~/setlog/env; exec ~/setlog/bin/cli <command>)     # cli against the live db
 ```
 
 ## Restore from a snapshot
@@ -58,10 +61,10 @@ Stop the service, restore the database from a snapshot, and restart.
 ```
 sudo -n snapper -c home list
 systemctl --user stop setlog.service
-rm -f ~/setlog/data/setlog.db*
-cp /home/.snapshots/<N>/snapshot/kdimtri/setlog/data/setlog.db* ~/setlog/data/
-rm -f ~/setlog/data/setlog.db-shm
-systemctl --user start setlog.service
+mkdir -p ~/setlog/data/pre-restore && mv ~/setlog/data/setlog.db* ~/setlog/data/pre-restore/
+cp /home/.snapshots/<N>/snapshot/kdimtri/setlog/data/setlog.db* ~/setlog/data/ \
+    && rm -f ~/setlog/data/setlog.db-shm \
+    && systemctl --user start setlog.service
 ```
 
-Copy `setlog.db` and `setlog.db-wal` from the same snapshot, never one without the other: the snapshot is atomic, so together they are a consistent, crash-safe state. The same goes for `env` and `tls/` if they were lost.
+Copy `setlog.db` and `setlog.db-wal` from the same snapshot, never one without the other: the snapshot is atomic, so together they are a consistent, crash-safe state. The same goes for `env` and `tls/` if they were lost. This relies on passwordless `sudo -n` for `snapper` and on the user's read ACL on `/home/.snapshots` already being set up.
