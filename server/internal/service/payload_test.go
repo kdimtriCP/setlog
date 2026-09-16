@@ -165,3 +165,59 @@ func TestDecodePayloadRejects(t *testing.T) {
 	_, err = DecodePayload(setlog.KindSet, marshal(t, &setlogv1.Set{Id: "set-1", CompletedAt: beyond}))
 	require.ErrorContains(t, err, "completed_at 3000-01-01 00:00:00 +0000 UTC outside int64 nanosecond range")
 }
+
+type unknownEntity struct{}
+
+func (unknownEntity) EntityID() string {
+	return "x-1"
+}
+
+func TestEncodePayloadRoundTrip(t *testing.T) {
+	started := time.Date(2026, 9, 9, 18, 30, 0, 123456789, time.UTC)
+	completed := started.Add(90 * time.Second)
+
+	cases := []struct {
+		kind   setlog.EntityKind
+		entity setlog.Entity
+	}{
+		{setlog.KindExercise, setlog.Exercise{
+			ID: "ex-1", Name: "squat", Kind: setlog.ExerciseKindDistanceDuration,
+			DefaultRestSec: 180, WeightStepKg: 2.5, Notes: "low bar", Archived: true,
+		}},
+		{setlog.KindTemplate, setlog.Template{
+			ID: "tpl-1", Name: "legs", Position: 2, Archived: true,
+			Items: []setlog.TemplateItem{
+				{ExerciseID: "ex-2", Position: 3, TargetSets: 4, TargetReps: 5, RestSec: 180, SupersetGroup: 6, Notes: "heavy"},
+				{ExerciseID: "ex-1", Position: 7, TargetSets: 8, TargetReps: 9, RestSec: 90, SupersetGroup: 10},
+			},
+		}},
+		{setlog.KindWorkout, setlog.Workout{
+			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: completed,
+			Notes: "heavy", HKWorkoutUUID: "hk-1",
+		}},
+		{setlog.KindWorkout, setlog.Workout{ID: "w-2", Name: "no times"}},
+		{setlog.KindWorkoutExercise, setlog.WorkoutExercise{
+			ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 3, Notes: "belt",
+		}},
+		{setlog.KindSet, setlog.Set{
+			ID: "set-1", WorkoutExerciseID: "we-1", Position: 3, Type: setlog.SetTypeFailure,
+			WeightKg: 102.5, Reps: 5, DurationSec: 40, DistanceM: 1200.5, RPE: 8.5, CompletedAt: completed,
+		}},
+		{setlog.KindSet, setlog.Set{ID: "set-2", WorkoutExerciseID: "we-1"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.entity.EntityID(), func(t *testing.T) {
+			payload, err := EncodePayload(tc.entity)
+			require.NoError(t, err)
+
+			got, err := DecodePayload(tc.kind, payload)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.entity, got)
+		})
+	}
+
+	_, err := EncodePayload(unknownEntity{})
+	require.ErrorContains(t, err, "no payload message for entity service.unknownEntity")
+}
