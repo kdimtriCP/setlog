@@ -146,3 +146,109 @@ func timeFromProto(field string, ts *timestamppb.Timestamp) (time.Time, error) {
 
 	return t, nil
 }
+
+func EncodePayload(entity setlog.Entity) ([]byte, error) {
+	var m proto.Message
+	switch e := entity.(type) {
+	case setlog.Exercise:
+		m = exerciseToProto(e)
+	case setlog.Template:
+		m = templateToProto(e)
+	case setlog.Workout:
+		m = workoutToProto(e)
+	case setlog.WorkoutExercise:
+		m = workoutExerciseToProto(e)
+	case setlog.Set:
+		m = setToProto(e)
+	default:
+		return nil, fmt.Errorf("no payload message for entity %T", entity)
+	}
+
+	payload, err := proto.Marshal(m)
+	if err != nil {
+		return nil, fmt.Errorf("marshal %T: %w", entity, err)
+	}
+
+	return payload, nil
+}
+
+func exerciseToProto(x setlog.Exercise) *setlogv1.Exercise {
+	return &setlogv1.Exercise{
+		Id:             x.ID,
+		Name:           x.Name,
+		Kind:           setlogv1.ExerciseKind(x.Kind),
+		DefaultRestSec: x.DefaultRestSec,
+		WeightStepKg:   x.WeightStepKg,
+		Notes:          x.Notes,
+		Archived:       x.Archived,
+	}
+}
+
+func templateToProto(t setlog.Template) *setlogv1.Template {
+	items := make([]*setlogv1.TemplateItem, 0, len(t.Items))
+	for _, item := range t.Items {
+		items = append(items, &setlogv1.TemplateItem{
+			ExerciseId:    item.ExerciseID,
+			Position:      item.Position,
+			TargetSets:    item.TargetSets,
+			TargetReps:    item.TargetReps,
+			RestSec:       item.RestSec,
+			SupersetGroup: item.SupersetGroup,
+			Notes:         item.Notes,
+		})
+	}
+
+	return &setlogv1.Template{
+		Id:       t.ID,
+		Name:     t.Name,
+		Position: t.Position,
+		Items:    items,
+		Archived: t.Archived,
+	}
+}
+
+func workoutToProto(w setlog.Workout) *setlogv1.Workout {
+	return &setlogv1.Workout{
+		Id:            w.ID,
+		Name:          w.Name,
+		TemplateId:    w.TemplateID,
+		StartedAt:     timeToProto(w.StartedAt),
+		FinishedAt:    timeToProto(w.FinishedAt),
+		Notes:         w.Notes,
+		HkWorkoutUuid: w.HKWorkoutUUID,
+	}
+}
+
+func workoutExerciseToProto(x setlog.WorkoutExercise) *setlogv1.WorkoutExercise {
+	return &setlogv1.WorkoutExercise{
+		Id:            x.ID,
+		WorkoutId:     x.WorkoutID,
+		ExerciseId:    x.ExerciseID,
+		Position:      x.Position,
+		SupersetGroup: x.SupersetGroup,
+		Notes:         x.Notes,
+	}
+}
+
+func setToProto(s setlog.Set) *setlogv1.Set {
+	return &setlogv1.Set{
+		Id:                s.ID,
+		WorkoutExerciseId: s.WorkoutExerciseID,
+		Position:          s.Position,
+		Type:              setlogv1.SetType(s.Type),
+		WeightKg:          s.WeightKg,
+		Reps:              s.Reps,
+		DurationSec:       s.DurationSec,
+		DistanceM:         s.DistanceM,
+		Rpe:               s.RPE,
+		CompletedAt:       timeToProto(s.CompletedAt),
+	}
+}
+
+func timeToProto(t time.Time) *timestamppb.Timestamp {
+	if t.IsZero() {
+		return nil
+	}
+
+	return timestamppb.New(t)
+}

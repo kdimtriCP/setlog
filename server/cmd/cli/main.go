@@ -23,6 +23,8 @@ func main() {
 		err = migrate(context.Background(), cfg.Data)
 	case "rebuild-projections":
 		err = rebuildProjections(context.Background(), cfg.Data)
+	case "import-strong":
+		err = importStrong(context.Background(), cfg.Data, os.Args[2:], os.Stdout)
 	default:
 		usage()
 	}
@@ -34,6 +36,6 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: cli <migrate|rebuild-projections>")
+	fmt.Fprintln(os.Stderr, "usage: cli <migrate|rebuild-projections|import-strong <csv> [--tz zone] [--templates-from-history]>")
 	os.Exit(2)
 }
