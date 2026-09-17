@@ -28,4 +28,8 @@ public final class WatchStore: Sendable {
     public func templates() throws -> [Template] {
         try db.read { db in try Catalog.templates(in: db) }
     }
+
+    public func currentWorkout() throws -> CurrentWorkout? {
+        try db.read { db in try CurrentWorkoutTables.load(in: db) }
+    }
 }
