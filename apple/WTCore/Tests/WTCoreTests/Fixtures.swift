@@ -45,4 +45,18 @@ enum Fixtures {
             }
         }
     }
+
+    static func snapshot(
+        version: Int64,
+        exerciseIDs: [String],
+        templates: [Setlog_V1_Template] = [],
+        lastSets: [Setlog_V1_LastSets] = []
+    ) throws -> Data {
+        try Setlog_V1_WatchSnapshot.with { snapshot in
+            snapshot.version = version
+            snapshot.exercises = exerciseIDs.map(exercise)
+            snapshot.templates = templates
+            snapshot.lastSets = lastSets
+        }.serializedData()
+    }
 }
