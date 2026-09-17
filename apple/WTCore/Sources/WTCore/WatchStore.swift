@@ -32,4 +32,14 @@ public final class WatchStore: Sendable {
     public func currentWorkout() throws -> CurrentWorkout? {
         try db.read { db in try CurrentWorkoutTables.load(in: db) }
     }
+
+    public func pendingEvents(limit: Int) throws -> [PendingEvent] {
+        try db.read { db in try Outbox.pending(limit: limit, in: db) }
+    }
+
+    public func markSent(eventIDs: [String]) throws {
+        try db.write { db in
+            try Outbox.markSent(eventIDs: eventIDs, at: .watchNow(), in: db)
+        }
+    }
 }

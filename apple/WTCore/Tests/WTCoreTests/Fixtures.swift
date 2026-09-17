@@ -14,6 +14,12 @@ final class TemporaryDatabase: Sendable {
     }
 }
 
+extension WatchStore {
+    func outboxEvents() throws -> [Setlog_V1_Event] {
+        try pendingEvents(limit: 1000).map { try Setlog_V1_Event(serializedBytes: $0.bytes) }
+    }
+}
+
 enum Fixtures {
     static func exercise(_ id: String) -> Setlog_V1_Exercise {
         .with { exercise in
