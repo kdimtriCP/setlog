@@ -1,0 +1,203 @@
+import Foundation
+import GRDB
+import WTProto
+
+public enum ExerciseKind: Int, Sendable {
+    case weightReps = 1
+    case bodyweightReps = 2
+    case weightedBodyweight = 3
+    case assistedBodyweight = 4
+    case duration = 5
+    case distanceDuration = 6
+}
+
+extension ExerciseKind: DatabaseValueConvertible {}
+
+public struct Exercise: Sendable, Equatable {
+    public let id: String
+    public let name: String
+    public let kind: ExerciseKind
+    public let defaultRestSec: Int
+    public let weightStepKg: Double
+    public let notes: String
+    public let archived: Bool
+}
+
+public struct TemplateItem: Sendable, Equatable {
+    public let exerciseID: String
+    public let position: Int
+    public let targetSets: Int
+    public let targetReps: Int
+    public let restSec: Int
+    public let supersetGroup: Int
+    public let notes: String
+}
+
+public struct Template: Sendable, Equatable {
+    public let id: String
+    public let name: String
+    public let position: Int
+    public let items: [TemplateItem]
+    public let archived: Bool
+}
+
+extension Exercise {
+    init(_ proto: Setlog_V1_Exercise) throws {
+        guard let kind = ExerciseKind(rawValue: proto.kind.rawValue) else {
+            throw WatchStoreError.malformedProto("exercise \(proto.id): kind \(proto.kind.rawValue)")
+        }
+        self.init(
+            id: proto.id,
+            name: proto.name,
+            kind: kind,
+            defaultRestSec: Int(proto.defaultRestSec),
+            weightStepKg: proto.weightStepKg,
+            notes: proto.notes,
+            archived: proto.archived
+        )
+    }
+
+    var proto: Setlog_V1_Exercise {
+        var proto = Setlog_V1_Exercise()
+        proto.id = id
+        proto.name = name
+        proto.kind = Setlog_V1_ExerciseKind(rawValue: kind.rawValue)!
+        proto.defaultRestSec = Int32(defaultRestSec)
+        proto.weightStepKg = weightStepKg
+        proto.notes = notes
+        proto.archived = archived
+        return proto
+    }
+}
+
+extension TemplateItem {
+    init(_ proto: Setlog_V1_TemplateItem) {
+        self.init(
+            exerciseID: proto.exerciseID,
+            position: Int(proto.position),
+            targetSets: Int(proto.targetSets),
+            targetReps: Int(proto.targetReps),
+            restSec: Int(proto.restSec),
+            supersetGroup: Int(proto.supersetGroup),
+            notes: proto.notes
+        )
+    }
+
+    var proto: Setlog_V1_TemplateItem {
+        var proto = Setlog_V1_TemplateItem()
+        proto.exerciseID = exerciseID
+        proto.position = Int32(position)
+        proto.targetSets = Int32(targetSets)
+        proto.targetReps = Int32(targetReps)
+        proto.restSec = Int32(restSec)
+        proto.supersetGroup = Int32(supersetGroup)
+        proto.notes = notes
+        return proto
+    }
+}
+
+extension Template {
+    init(_ proto: Setlog_V1_Template) {
+        self.init(
+            id: proto.id,
+            name: proto.name,
+            position: Int(proto.position),
+            items: proto.items.map { TemplateItem($0) },
+            archived: proto.archived
+        )
+    }
+
+    var proto: Setlog_V1_Template {
+        var proto = Setlog_V1_Template()
+        proto.id = id
+        proto.name = name
+        proto.position = Int32(position)
+        proto.items = items.map(\.proto)
+        proto.archived = archived
+        return proto
+    }
+}
+
+enum Catalog {
+    static func replaceAll(exercises: [Exercise], templates: [Template], in db: Database) throws {
+        try db.execute(sql: "DELETE FROM snapshot_templates")
+        try db.execute(sql: "DELETE FROM snapshot_exercises")
+        for exercise in exercises {
+            try db.execute(
+                sql: """
+                INSERT INTO snapshot_exercises (id, name, kind, default_rest_sec, weight_step_kg, notes, archived)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                arguments: [
+                    exercise.id, exercise.name, exercise.kind, exercise.defaultRestSec,
+                    exercise.weightStepKg, exercise.notes, exercise.archived,
+                ]
+            )
+        }
+        for template in templates {
+            try db.execute(
+                sql: "INSERT INTO snapshot_templates (id, name, position, archived) VALUES (?, ?, ?, ?)",
+                arguments: [template.id, template.name, template.position, template.archived]
+            )
+            for item in template.items {
+                try db.execute(
+                    sql: """
+                    INSERT INTO snapshot_template_items
+                        (template_id, position, exercise_id, target_sets, target_reps, rest_sec, superset_group, notes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    arguments: [
+                        template.id, item.position, item.exerciseID, item.targetSets,
+                        item.targetReps, item.restSec, item.supersetGroup, item.notes,
+                    ]
+                )
+            }
+        }
+    }
+
+    static func exercises(in db: Database) throws -> [Exercise] {
+        try Row.fetchAll(db, sql: "SELECT * FROM snapshot_exercises ORDER BY name").map { row in
+            Exercise(
+                id: row["id"],
+                name: row["name"],
+                kind: row["kind"],
+                defaultRestSec: row["default_rest_sec"],
+                weightStepKg: row["weight_step_kg"],
+                notes: row["notes"],
+                archived: row["archived"]
+            )
+        }
+    }
+
+    static func templates(in db: Database) throws -> [Template] {
+        try Row.fetchAll(db, sql: "SELECT * FROM snapshot_templates ORDER BY position").map { row in
+            try template(from: row, in: db)
+        }
+    }
+
+    static func template(id: String, in db: Database) throws -> Template? {
+        try Row.fetchOne(db, sql: "SELECT * FROM snapshot_templates WHERE id = ?", arguments: [id]).map { row in
+            try template(from: row, in: db)
+        }
+    }
+
+    private static func template(from row: Row, in db: Database) throws -> Template {
+        let id: String = row["id"]
+        let items = try Row.fetchAll(
+            db,
+            sql: "SELECT * FROM snapshot_template_items WHERE template_id = ? ORDER BY position",
+            arguments: [id]
+        ).map { item in
+            TemplateItem(
+                exerciseID: item["exercise_id"],
+                position: item["position"],
+                targetSets: item["target_sets"],
+                targetReps: item["target_reps"],
+                restSec: item["rest_sec"],
+                supersetGroup: item["superset_group"],
+                notes: item["notes"]
+            )
+        }
+        return Template(id: id, name: row["name"], position: row["position"], items: items, archived: row["archived"])
+    }
+}

@@ -20,4 +20,12 @@ public final class WatchStore: Sendable {
         }
         db = queue
     }
+
+    public func exercises() throws -> [Exercise] {
+        try db.read { db in try Catalog.exercises(in: db) }
+    }
+
+    public func templates() throws -> [Template] {
+        try db.read { db in try Catalog.templates(in: db) }
+    }
 }
