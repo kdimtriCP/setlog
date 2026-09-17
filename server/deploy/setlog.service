@@ -1,0 +1,12 @@
+[Unit]
+Description=setlog API: gRPC on the tailnet, HTTP on localhost
+
+[Service]
+Type=exec
+EnvironmentFile=%h/setlog/env
+ExecStart=%h/setlog/bin/api
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
