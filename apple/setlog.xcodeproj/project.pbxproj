@@ -351,6 +351,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "setlog Watch App/setlog Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = K8A7R7HSZ4;
@@ -358,6 +359,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_FILE = "setlog-Watch-App-Info.plist";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog reads heart rate during a workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog saves finished workouts to Health.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kdimtri.setlog;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -385,6 +389,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "setlog Watch App/setlog Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = K8A7R7HSZ4;
@@ -392,6 +397,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_FILE = "setlog-Watch-App-Info.plist";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog reads heart rate during a workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog saves finished workouts to Health.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kdimtri.setlog;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
