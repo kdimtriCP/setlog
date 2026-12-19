@@ -1,0 +1,22 @@
+import Foundation
+import GRDB
+
+enum DeviceIdentity {
+    static func ensure(kind: String, in db: Database) throws -> String {
+        if let deviceID = try String.fetchOne(db, sql: "SELECT device_id FROM device_identity WHERE id = 1") {
+            return deviceID
+        }
+        let deviceID = "\(kind):\(UUID().uuidString.lowercased())"
+        try db.execute(
+            sql: "INSERT INTO device_identity (id, device_id, next_device_seq) VALUES (1, ?, 1)",
+            arguments: [deviceID]
+        )
+        return deviceID
+    }
+
+    static func nextSeq(in db: Database) throws -> Int64 {
+        let seq = try Int64.fetchOne(db, sql: "SELECT next_device_seq FROM device_identity WHERE id = 1")!
+        try db.execute(sql: "UPDATE device_identity SET next_device_seq = ? WHERE id = 1", arguments: [seq + 1])
+        return seq
+    }
+}
