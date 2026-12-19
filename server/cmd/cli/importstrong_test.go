@@ -72,13 +72,19 @@ func runImport(t *testing.T, cfg conf.Data, args ...string) string {
 	return out.String()
 }
 
-func TestImportStrongGolden(t *testing.T) {
+func requireGolden(t *testing.T) {
+	t.Helper()
+
 	if _, err := os.Stat(goldenCSV); err != nil {
 		if os.Getenv("CI") != "" {
 			t.Skip("the Strong export is kept out of git:", err)
 		}
 		t.Fatal(err)
 	}
+}
+
+func TestImportStrongGolden(t *testing.T) {
+	requireGolden(t)
 	cfg := conf.Data{SQLitePath: filepath.Join(t.TempDir(), "setlog.db")}
 
 	out := runImport(t, cfg, goldenCSV, "--templates-from-history")
