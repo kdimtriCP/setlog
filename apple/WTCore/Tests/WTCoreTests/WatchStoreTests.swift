@@ -144,4 +144,129 @@ struct WatchStoreTests {
         }
         #expect(try database.open().currentWorkout() == before)
     }
+
+    @Test func emptyWorkoutWithNewExerciseEmitsDoDSequence() throws {
+        let store = try database.open()
+        let started = try store.startWorkout(name: "Тренировка", templateID: nil)
+        let added = try store.addNewExercise(name: "Hip Thrust", kind: .weightReps)
+        let workoutExercise = try #require(added.exercises.first)
+        _ = try store.completeSet(draft(workoutExercise.id, weightKg: 60))
+        _ = try store.completeSet(draft(workoutExercise.id, weightKg: 60))
+        try store.finishWorkout(notes: "")
+        let events = try store.outboxEvents()
+        #expect(events.map(\.deviceSeq) == Array(1 ... 6))
+        #expect(events.allSatisfy { $0.op == .upsert })
+        #expect(events.map(\.kind) == [.workout, .exercise, .workoutExercise, .set, .set, .workout])
+        guard case let .workout(first) = events[0].payload, case let .workout(last) = events[5].payload else {
+            Issue.record("first and last events are not workout upserts")
+            return
+        }
+        #expect(!first.hasFinishedAt)
+        #expect(last.hasFinishedAt)
+        #expect(last.id == started.workout.id)
+        guard case let .exercise(exercise) = events[1].payload else {
+            Issue.record("second event is not an exercise upsert")
+            return
+        }
+        #expect(exercise.id == workoutExercise.exerciseID)
+    }
+
+    @Test func newExerciseIsSearchableWithImportPlaceholders() throws {
+        let store = try database.open()
+        _ = try store.startWorkout(name: "A", templateID: nil)
+        let current = try store.addNewExercise(name: "  Hip Thrust ", kind: .duration)
+        let exercise = try #require(try store.exercises().first)
+        #expect(exercise.id == current.exercises.first?.exerciseID)
+        #expect(exercise.name == "Hip Thrust")
+        #expect(exercise.kind == .duration)
+        #expect(exercise.defaultRestSec == 90)
+        #expect(exercise.weightStepKg == 2.5)
+        #expect(!exercise.archived)
+    }
+
+    @Test func newExerciseNeedsWorkout() throws {
+        let store = try database.open()
+        #expect(throws: WatchStoreError.noWorkout) { try store.addNewExercise(name: "X", kind: .weightReps) }
+        #expect(try store.exercises().isEmpty)
+    }
+
+    @Test func templateIsReadByID() throws {
+        let store = try openWithTemplate()
+        #expect(try store.template(id: "push")?.items.map(\.exerciseID) == ["bench", "row"])
+        #expect(try store.template(id: "pull") == nil)
+    }
+
+    @Test func updateSetKeepsIdentityAndRewritesLastSets() throws {
+        let store = try openWithTemplate()
+        let started = try store.startWorkout(name: "Push", templateID: "push")
+        let bench = started.exercises[0].id
+        let original = try store.completeSet(draft(bench, weightKg: 60)).sets[0]
+        var changed = draft(bench, weightKg: 65)
+        changed.type = .warmup
+        changed.rpe = 8.5
+        let current = try store.updateSet(id: original.id, changed)
+        let set = try #require(current.sets.first)
+        #expect(current.sets.count == 1)
+        #expect(set.id == original.id)
+        #expect(set.position == original.position)
+        #expect(set.completedAt == original.completedAt)
+        #expect(set.weightKg == 65)
+        #expect(set.type == .warmup)
+        #expect(set.rpe == 8.5)
+        #expect(try store.lastSets(exerciseID: "bench")?.sets == [set])
+        let last = try #require(try store.outboxEvents().last)
+        #expect(last.op == .upsert)
+        #expect(last.entityID == set.id)
+        #expect(try store.currentWorkout() == current)
+    }
+
+    @Test func unknownSetIsRejected() throws {
+        let store = try database.open()
+        _ = try store.startWorkout(name: "A", templateID: nil)
+        let before = try store.pendingEvents(limit: 10).count
+        #expect(throws: WatchStoreError.unknownSet("nope")) { try store.updateSet(id: "nope", draft("we", weightKg: 1)) }
+        #expect(throws: WatchStoreError.unknownSet("nope")) { try store.deleteSet(id: "nope") }
+        #expect(try store.pendingEvents(limit: 10).count == before)
+    }
+
+    @Test func deleteSetEmitsDeleteAndShrinksLastSets() throws {
+        let store = try openWithTemplate()
+        let started = try store.startWorkout(name: "Push", templateID: "push")
+        let bench = started.exercises[0].id
+        _ = try store.completeSet(draft(bench, weightKg: 60))
+        let two = try store.completeSet(draft(bench, weightKg: 62.5)).sets
+        let current = try store.deleteSet(id: two[1].id)
+        #expect(current.sets == [two[0]])
+        #expect(try store.lastSets(exerciseID: "bench")?.sets == [two[0]])
+        let last = try #require(try store.outboxEvents().last)
+        #expect(last.op == .delete)
+        #expect(last.kind == .set)
+        #expect(last.entityID == two[1].id)
+        #expect(last.payload == nil)
+        _ = try store.deleteSet(id: two[0].id)
+        #expect(try store.lastSets(exerciseID: "bench") == nil)
+    }
+
+    @Test func deleteSetKeepsPreviousWorkoutLastSets() throws {
+        let store = try database.open()
+        let previous = Setlog_V1_LastSets.with { lastSets in
+            lastSets.exerciseID = "row"
+            lastSets.workoutDate = .init(seconds: 1_788_000_000)
+            lastSets.sets = [.with { set in
+                set.id = "old"
+                set.type = .normal
+                set.weightKg = 40
+            }]
+        }
+        try store.loadSnapshot(Fixtures.snapshot(
+            version: 1,
+            exerciseIDs: ["bench", "row"],
+            templates: [Fixtures.template("push", exerciseIDs: ["bench", "row"])],
+            lastSets: [previous]
+        ))
+        let started = try store.startWorkout(name: "Push", templateID: "push")
+        let set = try store.completeSet(draft(started.exercises[0].id, weightKg: 60)).sets[0]
+        _ = try store.deleteSet(id: set.id)
+        #expect(try store.lastSets(exerciseID: "row")?.sets.map(\.id) == ["old"])
+    }
 }

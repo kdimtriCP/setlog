@@ -59,7 +59,20 @@ struct CurrentWorkoutTests {
         #expect(WorkoutExercise(exercise.proto) == exercise)
     }
 
-    @Test func setRoundTripsThroughProto() throws {
+    @Test(arguments: SetType.allCases)
+    func setRoundTripsThroughProto(type: SetType) throws {
+        let set = WorkoutSet(
+            id: set.id,
+            workoutExerciseID: set.workoutExerciseID,
+            position: set.position,
+            type: type,
+            weightKg: set.weightKg,
+            reps: set.reps,
+            durationSec: set.durationSec,
+            distanceM: set.distanceM,
+            rpe: set.rpe,
+            completedAt: set.completedAt
+        )
         #expect(try WorkoutSet(set.proto) == set)
     }
 

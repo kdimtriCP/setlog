@@ -64,4 +64,24 @@ enum LastSetsTable {
         }
         try put(LastSets(exerciseID: exerciseID, workoutDate: workoutStartedAt, sets: sets), in: db)
     }
+
+    static func rebuild(exerciseID: String, workoutStartedAt: Date, in db: Database) throws {
+        if let existing = try get(exerciseID: exerciseID, in: db),
+           existing.workoutDate.milliseconds != workoutStartedAt.milliseconds
+        {
+            return
+        }
+        let sets = try CurrentWorkoutTables.load(in: db)?.sets ?? []
+        let exerciseRows = try String.fetchAll(
+            db,
+            sql: "SELECT id FROM current_workout_exercises WHERE exercise_id = ?",
+            arguments: [exerciseID]
+        )
+        let remaining = sets.filter { exerciseRows.contains($0.workoutExerciseID) }
+        guard !remaining.isEmpty else {
+            try db.execute(sql: "DELETE FROM snapshot_last_sets WHERE exercise_id = ?", arguments: [exerciseID])
+            return
+        }
+        try put(LastSets(exerciseID: exerciseID, workoutDate: workoutStartedAt, sets: remaining), in: db)
+    }
 }

@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import WTProto
 
-public enum SetType: Int, Sendable {
+public enum SetType: Int, Sendable, CaseIterable {
     case normal = 1
     case warmup = 2
     case drop = 3
@@ -258,6 +258,21 @@ enum CurrentWorkoutTables {
                 set.reps, set.durationSec, set.distanceM, set.rpe, set.completedAt?.milliseconds,
             ]
         )
+    }
+
+    static func update(_ set: WorkoutSet, in db: Database) throws {
+        try db.execute(
+            sql: """
+            UPDATE current_sets
+            SET type = ?, weight_kg = ?, reps = ?, duration_sec = ?, distance_m = ?, rpe = ?
+            WHERE id = ?
+            """,
+            arguments: [set.type, set.weightKg, set.reps, set.durationSec, set.distanceM, set.rpe, set.id]
+        )
+    }
+
+    static func delete(setID: String, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM current_sets WHERE id = ?", arguments: [setID])
     }
 
     static func nextExercisePosition(workoutID: String, in db: Database) throws -> Int {

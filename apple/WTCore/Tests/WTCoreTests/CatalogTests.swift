@@ -6,11 +6,12 @@ import WTProto
 struct CatalogTests {
     let database = TemporaryDatabase()
 
-    @Test func exerciseRoundTripsThroughProto() throws {
+    @Test(arguments: ExerciseKind.allCases)
+    func exerciseRoundTripsThroughProto(kind: ExerciseKind) throws {
         let exercise = Exercise(
             id: "bench",
             name: "Bench Press",
-            kind: .weightedBodyweight,
+            kind: kind,
             defaultRestSec: 120,
             weightStepKg: 2.5,
             notes: "flat",
