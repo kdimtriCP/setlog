@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import WTProto
 
-public enum ExerciseKind: Int, Sendable {
+public enum ExerciseKind: Int, Sendable, CaseIterable {
     case weightReps = 1
     case bodyweightReps = 2
     case weightedBodyweight = 3
@@ -123,16 +123,7 @@ enum Catalog {
         try db.execute(sql: "DELETE FROM snapshot_templates")
         try db.execute(sql: "DELETE FROM snapshot_exercises")
         for exercise in exercises {
-            try db.execute(
-                sql: """
-                INSERT INTO snapshot_exercises (id, name, kind, default_rest_sec, weight_step_kg, notes, archived)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                arguments: [
-                    exercise.id, exercise.name, exercise.kind, exercise.defaultRestSec,
-                    exercise.weightStepKg, exercise.notes, exercise.archived,
-                ]
-            )
+            try insert(exercise, in: db)
         }
         for template in templates {
             try db.execute(
@@ -153,6 +144,19 @@ enum Catalog {
                 )
             }
         }
+    }
+
+    static func insert(_ exercise: Exercise, in db: Database) throws {
+        try db.execute(
+            sql: """
+            INSERT INTO snapshot_exercises (id, name, kind, default_rest_sec, weight_step_kg, notes, archived)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            arguments: [
+                exercise.id, exercise.name, exercise.kind, exercise.defaultRestSec,
+                exercise.weightStepKg, exercise.notes, exercise.archived,
+            ]
+        )
     }
 
     static func exercises(in db: Database) throws -> [Exercise] {

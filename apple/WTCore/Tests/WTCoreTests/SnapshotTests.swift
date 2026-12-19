@@ -70,4 +70,14 @@ struct SnapshotTests {
         #expect(try store.exercises().map(\.id) == ["a"])
         #expect(try store.snapshotVersion() == 10)
     }
+
+    @Test func duplicateExerciseIDRollsBackWholeSnapshot() throws {
+        let store = try database.open()
+        try store.loadSnapshot(Fixtures.snapshot(version: 10, exerciseIDs: ["a"]))
+        #expect(throws: (any Error).self) {
+            try store.loadSnapshot(Fixtures.snapshot(version: 11, exerciseIDs: ["x", "x"]))
+        }
+        #expect(try store.exercises().map(\.id) == ["a"])
+        #expect(try store.snapshotVersion() == 10)
+    }
 }

@@ -1,0 +1,84 @@
+import Foundation
+
+public enum SetField: Sendable, CaseIterable {
+    case weight
+    case reps
+    case duration
+    case distance
+}
+
+public struct SetEntry: Sendable, Equatable {
+    public var weightKg: Double
+    public var reps: Int
+    public var durationSec: Int
+    public var distanceM: Double
+    public var type: SetType
+    public var rpe: Double
+
+    public static let repsStep = 1
+    public static let durationStepSec = 5
+    public static let distanceStepM = 50.0
+    public static let rpeValues: [Double] = [0] + stride(from: 6.0, through: 10.0, by: 0.5)
+
+    public static func fields(for kind: ExerciseKind) -> [SetField] {
+        switch kind {
+        case .weightReps, .weightedBodyweight, .assistedBodyweight: [.weight, .reps]
+        case .bodyweightReps: [.reps]
+        case .duration: [.duration]
+        case .distanceDuration: [.distance, .duration]
+        }
+    }
+
+    public static func weightStep(_ exercise: Exercise?) -> Double {
+        guard let step = exercise?.weightStepKg, step > 0 else {
+            return 2.5
+        }
+        return step
+    }
+
+    public static func previous(
+        for workoutExerciseID: String,
+        in current: CurrentWorkout,
+        lastSets: LastSets?
+    ) -> WorkoutSet? {
+        guard let lastSets else {
+            return nil
+        }
+        if lastSets.workoutDate.milliseconds == current.workout.startedAt.milliseconds {
+            return lastSets.sets.last
+        }
+        let next = current.sets.count(where: { $0.workoutExerciseID == workoutExerciseID }) + 1
+        return lastSets.sets.first { $0.position == next } ?? lastSets.sets.last
+    }
+
+    public init(prefill: WorkoutSet?) {
+        weightKg = prefill?.weightKg ?? 0
+        reps = prefill?.reps ?? 0
+        durationSec = prefill?.durationSec ?? 0
+        distanceM = prefill?.distanceM ?? 0
+        type = .normal
+        rpe = 0
+    }
+
+    public init(editing set: WorkoutSet) {
+        weightKg = set.weightKg
+        reps = set.reps
+        durationSec = set.durationSec
+        distanceM = set.distanceM
+        type = set.type
+        rpe = set.rpe
+    }
+
+    public func draft(workoutExerciseID: String, kind: ExerciseKind) -> SetDraft {
+        let fields = Self.fields(for: kind)
+        return SetDraft(
+            workoutExerciseID: workoutExerciseID,
+            type: type,
+            weightKg: fields.contains(.weight) ? weightKg : 0,
+            reps: fields.contains(.reps) ? reps : 0,
+            durationSec: fields.contains(.duration) ? durationSec : 0,
+            distanceM: fields.contains(.distance) ? distanceM : 0,
+            rpe: rpe
+        )
+    }
+}
