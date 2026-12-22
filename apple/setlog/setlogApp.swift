@@ -9,9 +9,22 @@ import SwiftUI
 
 @main
 struct setlogApp: App {
+    @State private var opened = Result { try SyncModel.open() }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            switch opened {
+            case let .success(model):
+                NavigationStack {
+                    SettingsView()
+                }
+                .environment(model)
+                .task { await model.sync() }
+            case let .failure(error):
+                ScrollView {
+                    Text("База не открылась: \(String(describing: error))")
+                }
+            }
         }
     }
 }

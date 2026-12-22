@@ -23,6 +23,10 @@ enum Outbox {
         ).map { PendingEvent(eventID: $0["event_id"], deviceSeq: $0["device_seq"], bytes: $0["bytes"]) }
     }
 
+    static func pendingCount(in db: Database) throws -> Int {
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL") ?? 0
+    }
+
     static func markSent(eventIDs: [String], at now: Date, in db: Database) throws {
         for eventID in eventIDs {
             try db.execute(

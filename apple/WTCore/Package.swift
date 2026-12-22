@@ -32,6 +32,7 @@ let package = Package(
             "WTCore",
             "WTConnect",
             .product(name: "Connect", package: "connect-swift"),
+            .product(name: "ConnectNIO", package: "connect-swift"),
         ]),
         .testTarget(name: "WTCoreTests", dependencies: [
             "WTCore",
@@ -39,6 +40,14 @@ let package = Package(
             "WTConnect",
             .product(name: "GRDB", package: "GRDB.swift"),
             .product(name: "SwiftProtobuf", package: "swift-protobuf"),
+        ]),
+        .testTarget(name: "WTSyncTests", dependencies: [
+            "WTSync",
+            "WTCore",
+            "WTConnect",
+            "WTProto",
+            .product(name: "Connect", package: "connect-swift"),
+            .product(name: "GRDB", package: "GRDB.swift"),
         ]),
     ]
 )
