@@ -1,26 +1,29 @@
-# setlog on dell
+# Deploying setlog
 
-This directory contains the systemd unit files, environment configuration, and supporting files for running setlog as a user-level service on dell. The service exposes gRPC on the tailnet with a `tailscale cert` TLS certificate and HTTP on localhost.
+This directory contains the systemd unit files, environment configuration, and supporting files for running setlog as a user-level service on a Linux host. The service exposes gRPC on the tailnet with a `tailscale cert` TLS certificate and HTTP on localhost.
 
 ## Install once
 
-Enable HTTPS in the Tailscale admin console, then set up the service directories, certificate permissions, environment configuration, and systemd units.
+Enable HTTPS in the Tailscale admin console, then set up the service directories, certificate permissions, environment configuration, and systemd units. Machine-specific values are not in git: the files carry `@HOME@`, `@USER@`, `@TAILNET_IP@` and `@TAILNET_NAME@`, and the `sed` commands below fill them in.
 
 ```
 # admin console → DNS → HTTPS Certificates → Enable HTTPS (MagicDNS is already on)
-tailscale status --json | jq -r '.CertDomains[]'        # → nsdev.tail5948a4.ts.net
+tailscale status --json | jq -r '.CertDomains[]'        # the name the certificate is issued for
 git clone git@github.com:kdimtriCP/setlog.git ~/setlog/src
 install -d -m 700 ~/setlog ~/setlog/bin ~/setlog/data ~/setlog/tls
-sudo install -D -m 644 ~/setlog/src/server/deploy/tailscaled-permit-cert.conf \
-    /etc/systemd/system/tailscaled.service.d/setlog-cert.conf
+sed "s|@USER@|$USER|" ~/setlog/src/server/deploy/tailscaled-permit-cert.conf \
+    | sudo install -D -m 644 /dev/stdin /etc/systemd/system/tailscaled.service.d/setlog-cert.conf
 sudo systemctl daemon-reload && sudo systemctl restart tailscaled
 install -m 600 ~/setlog/src/server/deploy/env.example ~/setlog/env
-sed -i "s/^AUTH_TOKEN=.*/AUTH_TOKEN=$(openssl rand -hex 32)/" ~/setlog/env
+sed -i -e "s|@HOME@|$HOME|" \
+    -e "s|@TAILNET_IP@|$(tailscale ip -4)|" \
+    -e "s|@TAILNET_NAME@|$(tailscale status --json | jq -r '.CertDomains[0]')|" \
+    -e "s|^AUTH_TOKEN=.*|AUTH_TOKEN=$(openssl rand -hex 32)|" ~/setlog/env
 (cd ~/setlog/src/server && go build -o ~/setlog/bin/ ./cmd/...)
 install -D -m 644 -t ~/.config/systemd/user/ ~/setlog/src/server/deploy/setlog.service \
     ~/setlog/src/server/deploy/setlog-cert.service \
     ~/setlog/src/server/deploy/setlog-cert.timer
-sudo loginctl enable-linger kdimtri
+sudo loginctl enable-linger "$USER"
 systemctl --user daemon-reload
 systemctl --user start setlog-cert.service
 systemctl --user enable --now setlog.service setlog-cert.timer
@@ -36,7 +39,7 @@ git -C ~/setlog/src pull --ff-only
 systemctl --user restart setlog.service
 ```
 
-If `server/deploy/` changed too, repeat the unit `install` line and run `daemon-reload`.
+If `server/deploy/` changed too, repeat the unit `install` line and run `daemon-reload`. Variables that are new in `env.example` have to be added to `~/setlog/env` by hand: without `TLS_CERT_DOMAIN` the certificate renewal fails.
 
 ## Operate
 
@@ -66,12 +69,12 @@ Stop the service, restore the database from a snapshot, and restart.
 sudo -n snapper -c home list
 systemctl --user stop setlog.service
 mkdir -p ~/setlog/data/pre-restore && mv ~/setlog/data/setlog.db* ~/setlog/data/pre-restore/
-cp /home/.snapshots/<N>/snapshot/kdimtri/setlog/data/setlog.db* ~/setlog/data/ \
+cp "$(dirname "$HOME")"/.snapshots/<N>/snapshot/"$USER"/setlog/data/setlog.db* ~/setlog/data/ \
     && rm -f ~/setlog/data/setlog.db-shm \
     && systemctl --user start setlog.service
 ```
 
-Copy `setlog.db` and `setlog.db-wal` from the same snapshot, never one without the other: the snapshot is atomic, so together they are a consistent, crash-safe state. The same goes for `env` and `tls/` if they were lost. This relies on passwordless `sudo -n` for `snapper` and on the user's read ACL on `/home/.snapshots` already being set up.
+Copy `setlog.db` and `setlog.db-wal` from the same snapshot, never one without the other: the snapshot is atomic, so together they are a consistent, crash-safe state. The same goes for `env` and `tls/` if they were lost. This relies on passwordless `sudo -n` for `snapper` and on the user's read ACL on the `.snapshots` directory already being set up.
 
 ## Staging
 
@@ -79,7 +82,7 @@ A second instance for client tests, next to the live one. The event log is appen
 
 | | live | staging |
 |---|---|---|
-| address for a client | `nsdev.tail5948a4.ts.net:9090` | `nsdev.tail5948a4.ts.net:9091` |
+| address for a client | `TLS_CERT_DOMAIN` from `~/setlog/env`, port 9090 | the same name, port 9091 |
 | HTTP, localhost only | `127.0.0.1:8080` | `127.0.0.1:8081` |
 | token | `AUTH_TOKEN` in `~/setlog/env` | `AUTH_TOKEN` in `~/setlog-staging/env` |
 | database | `~/setlog/data` | `~/setlog-staging/data` |
@@ -89,7 +92,9 @@ Install once, after the live instance. The last command creates the database, lo
 ```
 install -d -m 700 ~/setlog-staging ~/setlog-staging/data
 install -m 600 ~/setlog/src/server/deploy/env.staging.example ~/setlog-staging/env
-sed -i "s/^AUTH_TOKEN=.*/AUTH_TOKEN=$(openssl rand -hex 32)/" ~/setlog-staging/env
+sed -i -e "s|@HOME@|$HOME|" \
+    -e "s|@TAILNET_IP@|$(tailscale ip -4)|" \
+    -e "s|^AUTH_TOKEN=.*|AUTH_TOKEN=$(openssl rand -hex 32)|" ~/setlog-staging/env
 install -m 644 ~/setlog/src/server/deploy/staging-seed.csv ~/setlog-staging/seed.csv
 install -D -m 644 -t ~/.config/systemd/user/ ~/setlog/src/server/deploy/setlog-staging.service \
     ~/setlog/src/server/deploy/setlog-staging-reset.service

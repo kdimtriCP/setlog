@@ -3,9 +3,9 @@ import Testing
 
 struct SyncServerTests {
     @Test(arguments: [
-        ("nsdev.tail5948a4.ts.net:9091", "https://nsdev.tail5948a4.ts.net:9091"),
-        (" https://Host.ts.net:9091/ \n", "https://host.ts.net:9091"),
-        ("host.ts.net", "https://host.ts.net:443"),
+        ("setlog.example.com:9091", "https://setlog.example.com:9091"),
+        (" https://Host.example.com:9091/ \n", "https://host.example.com:9091"),
+        ("host.example.com", "https://host.example.com:443"),
     ])
     func accepts(address: String, origin: String) {
         #expect(SyncServer(address: address, token: "t")?.origin == origin)
