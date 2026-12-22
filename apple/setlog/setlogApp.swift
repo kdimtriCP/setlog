@@ -32,6 +32,7 @@ struct setlogApp: App {
                 }
                 .environment(models.sync)
                 .environment(models.console)
+                .environment(models.watch)
                 .task {
                     await models.sync.sync()
                     models.console.reload()
@@ -49,6 +50,7 @@ struct setlogApp: App {
 private struct Models {
     let sync: SyncModel
     let console: ConsoleModel
+    let watch: WatchModel
 
     static func open() throws -> Models {
         let directory = try FileManager.default.url(
@@ -58,6 +60,22 @@ private struct Models {
             create: true
         )
         let store = try PhoneStore(path: directory.appending(path: "setlog.sqlite"))
-        return Models(sync: SyncModel(store: store), console: ConsoleModel(store: store))
+        let link = PhoneLink(store: store, directory: directory.appending(path: "snapshots"))
+        let models = Models(
+            sync: SyncModel(store: store, link: link),
+            console: ConsoleModel(store: store, link: link),
+            watch: WatchModel(link: link)
+        )
+        link.activate(
+            onEvents: {
+                models.console.reload()
+                Task {
+                    await models.sync.sync()
+                    models.console.reload()
+                }
+            },
+            onState: { models.watch.update($0) }
+        )
+        return models
     }
 }
