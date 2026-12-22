@@ -23,7 +23,7 @@ struct OutboxTests {
 
     @Test func sentEventsAreNotPending() throws {
         let store = try openWithThreeEvents()
-        try store.markSent(eventIDs: ["e1", "e3"])
+        try store.db.write { db in try Outbox.markSent(eventIDs: ["e1", "e3"], at: .watchNow(), in: db) }
         #expect(try store.pendingEvents(limit: 10) == [PendingEvent(eventID: "e2", deviceSeq: 2, bytes: Data([2]))])
     }
 }

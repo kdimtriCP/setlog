@@ -40,17 +40,20 @@ struct TemplateOrderTests {
         #expect(order(removed) == ["a", "c", "d"])
         #expect(removed.items.map(\.position) == [1, 2, 3])
 
-        let appended = TemplateOrder.appendItem(removed, exercise: try Exercise(Fixtures.exercise("e")))
+        let appended = try TemplateOrder.appendItem(removed, exercise: Exercise(Fixtures.exercise("e")))
         #expect(order(appended) == ["a", "c", "d", "e"])
         #expect(appended.items.map(\.position) == [1, 2, 3, 4])
     }
 
     @Test func savedOrderReachesReplicaAndSnapshot() throws {
         let store = try database.openPhone()
+        for id in ["a", "b", "c", "d"] {
+            try store.saveExercise(Exercise(Fixtures.exercise(id)))
+        }
         try store.saveTemplate(template)
         try store.saveTemplate(TemplateOrder.moveItems(template, from: [2], to: 0))
         #expect(try store.templates().first.map(order) == ["c", "a", "b", "d"])
-        let snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: store.snapshot())
+        let snapshot = try store.forcedSnapshot()
         #expect(snapshot.templates.first?.items.map(\.exerciseID) == ["c", "a", "b", "d"])
         #expect(snapshot.templates.first?.items.map(\.position) == [1, 2, 3, 4])
     }

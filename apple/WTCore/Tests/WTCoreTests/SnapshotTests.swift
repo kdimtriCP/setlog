@@ -49,7 +49,7 @@ struct SnapshotTests {
         let store = try database.open()
         try store.loadSnapshot(Fixtures.snapshot(version: 10, exerciseIDs: ["a"]))
         #expect(throws: (any Error).self) {
-            try store.loadSnapshot(Data([0xFF, 0xFF, 0xFF]))
+            try store.loadSnapshot(SnapshotFile(data: Data([0xFF, 0xFF, 0xFF]), covered: [:]))
         }
         #expect(try store.exercises().map(\.id) == ["a"])
         #expect(try store.snapshotVersion() == 10)
@@ -65,7 +65,7 @@ struct SnapshotTests {
             snapshot.exercises = [bad]
         }.serializedData()
         #expect(throws: WatchStoreError.malformedProto("exercise b: kind 0")) {
-            try store.loadSnapshot(data)
+            try store.loadSnapshot(SnapshotFile(data: data, covered: [:]))
         }
         #expect(try store.exercises().map(\.id) == ["a"])
         #expect(try store.snapshotVersion() == 10)

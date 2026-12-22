@@ -25,6 +25,10 @@ extension WatchStore {
 }
 
 extension PhoneStore {
+    func forcedSnapshot() throws -> Setlog_V1_WatchSnapshot {
+        try Setlog_V1_WatchSnapshot(serializedBytes: nextSnapshot(force: true)!.file.data)
+    }
+
     func outboxEvents() throws -> [Setlog_V1_Event] {
         try pendingEvents(limit: 1000).map { try Setlog_V1_Event(serializedBytes: $0.bytes) }
     }
@@ -132,13 +136,15 @@ enum Fixtures {
         version: Int64,
         exerciseIDs: [String],
         templates: [Setlog_V1_Template] = [],
-        lastSets: [Setlog_V1_LastSets] = []
-    ) throws -> Data {
-        try Setlog_V1_WatchSnapshot.with { snapshot in
+        lastSets: [Setlog_V1_LastSets] = [],
+        covered: [String: Int64] = [:]
+    ) throws -> SnapshotFile {
+        let data = try Setlog_V1_WatchSnapshot.with { snapshot in
             snapshot.version = version
             snapshot.exercises = exerciseIDs.map(exercise)
             snapshot.templates = templates
             snapshot.lastSets = lastSets
         }.serializedData()
+        return SnapshotFile(data: data, covered: covered)
     }
 }
