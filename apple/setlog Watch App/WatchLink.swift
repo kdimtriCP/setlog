@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import os
 import WatchConnectivity
@@ -40,6 +41,14 @@ final nonisolated class WatchLink: NSObject, WCSessionDelegate, Sendable {
                 }
             }
         }
+    }
+
+    func contentDelivered() async {
+        let session = WCSession.default
+        _ = await session.publisher(for: \.activationState)
+            .combineLatest(session.publisher(for: \.hasContentPending))
+            .values
+            .first { $0 == .activated && !$1 }
     }
 
     func session(_: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {

@@ -31,7 +31,7 @@ struct SettingsView: View {
                         .foregroundStyle(.red)
                 }
                 Button {
-                    Task { await model.sync() }
+                    BackgroundTime.run { await model.sync() }
                 } label: {
                     HStack {
                         Text("Синхронизировать")

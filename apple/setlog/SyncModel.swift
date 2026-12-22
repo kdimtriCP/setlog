@@ -53,20 +53,20 @@ final class SyncModel {
     }
 
     func sync() async {
-        guard let server else {
-            refresh()
-            return
-        }
+        BackgroundRefresh.schedule()
         running += 1
         defer { running -= 1 }
-        do {
-            try await engine.sync(server)
-            error = nil
-        } catch {
-            self.error = SyncEngine.describe(error)
+        if let server {
+            do {
+                try await engine.sync(server)
+                error = nil
+            } catch {
+                self.error = SyncEngine.describe(error)
+            }
         }
         refresh()
         link.sendSnapshot(force: false)
+        await link.snapshotQueued()
     }
 
     func refresh() {

@@ -9,7 +9,7 @@ import SwiftUI
 
 @main
 struct setlog_Watch_AppApp: App {
-    @State private var opened = Result { try WorkoutModel.open() }
+    private let opened = Result { try WorkoutModel.open() }
 
     var body: some Scene {
         WindowGroup {
@@ -22,6 +22,9 @@ struct setlog_Watch_AppApp: App {
                     Text("База не открылась: \(String(describing: error))")
                 }
             }
+        }
+        .backgroundTask(.watchConnectivity) {
+            await (try? opened.get())?.receiveContent()
         }
     }
 }

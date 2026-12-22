@@ -101,6 +101,10 @@ final class WorkoutModel {
         link?.flush()
     }
 
+    func receiveContent() async {
+        await link?.contentDelivered()
+    }
+
     private func reload() {
         perform {
             current = try store.currentWorkout()
