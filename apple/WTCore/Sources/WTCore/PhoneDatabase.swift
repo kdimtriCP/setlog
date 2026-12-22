@@ -29,6 +29,9 @@ enum PhoneDatabase {
             try EventLog.createDeviceSeqs(in: db)
             try Snapshot.createTable(in: db)
         }
+        migrator.registerMigration("v4") { db in
+            try PhoneWorkout.createTable(in: db)
+        }
         return migrator
     }
 }

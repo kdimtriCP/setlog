@@ -109,6 +109,128 @@ public final class PhoneStore: Sendable {
         }
     }
 
+    public func currentWorkout() throws -> CurrentWorkout? {
+        try db.read { db in try PhoneWorkout.load(in: db) }
+    }
+
+    public func startWorkout(name: String, templateID: String?) throws -> CurrentWorkout {
+        try db.write { db in
+            guard try PhoneWorkout.live(in: db) == nil else {
+                throw WatchStoreError.workoutInProgress
+            }
+            let now = Date.watchNow()
+            let workout = Workout(
+                id: PhoneWorkout.newID(),
+                name: name,
+                templateID: templateID,
+                startedAt: now,
+                finishedAt: nil,
+                notes: "",
+                hkWorkoutUUID: nil
+            )
+            let items = try templateID.flatMap { id in
+                try Replica.entity(Setlog_V1_Template.self, in: "templates", id: id, db: db)
+            }?.items ?? []
+            let changes: [Change] = [.upsert(.workout(workout.proto))] + items.map { item in
+                .upsert(.workoutExercise(.with { workoutExercise in
+                    workoutExercise.id = PhoneWorkout.newID()
+                    workoutExercise.workoutID = workout.id
+                    workoutExercise.exerciseID = item.exerciseID
+                    workoutExercise.position = item.position
+                    workoutExercise.supersetGroup = item.supersetGroup
+                    workoutExercise.notes = item.notes
+                }))
+            }
+            try record(changes, at: now, in: db)
+            try PhoneWorkout.setLive(workout.id, in: db)
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func addExercise(exerciseID: String) throws -> CurrentWorkout {
+        try db.write { db in
+            let current = try Self.requireCurrent(in: db)
+            try record([.upsert(.workoutExercise(Self.newWorkoutExercise(exerciseID, in: current, db: db)))], in: db)
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func addNewExercise(name: String, kind: ExerciseKind) throws -> CurrentWorkout {
+        try db.write { db in
+            let current = try Self.requireCurrent(in: db)
+            let exercise = Exercise(
+                id: PhoneWorkout.newID(),
+                name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                kind: kind,
+                defaultRestSec: 90,
+                weightStepKg: 2.5,
+                notes: "",
+                archived: false
+            )
+            try record([
+                .upsert(.exercise(exercise.proto)),
+                .upsert(.workoutExercise(Self.newWorkoutExercise(exercise.id, in: current, db: db))),
+            ], in: db)
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func completeSet(_ draft: SetDraft) throws -> CurrentWorkout {
+        try db.write { db in
+            let current = try Self.requireCurrent(in: db)
+            guard current.exercises.contains(where: { $0.id == draft.workoutExerciseID }) else {
+                throw WatchStoreError.unknownWorkoutExercise(draft.workoutExerciseID)
+            }
+            let now = Date.watchNow()
+            let set = try WorkoutSet(
+                id: PhoneWorkout.newID(),
+                workoutExerciseID: draft.workoutExerciseID,
+                position: PhoneWorkout.nextSetPosition(workoutExerciseID: draft.workoutExerciseID, in: db),
+                type: draft.type,
+                weightKg: draft.weightKg,
+                reps: draft.reps,
+                durationSec: draft.durationSec,
+                distanceM: draft.distanceM,
+                rpe: draft.rpe,
+                completedAt: now
+            )
+            try record([.upsert(.set(set.proto))], at: now, in: db)
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func finishWorkout() throws {
+        try db.write { db in
+            guard var workout = try PhoneWorkout.live(in: db) else {
+                throw WatchStoreError.noWorkout
+            }
+            let now = Date.watchNow()
+            workout.finishedAt = now.timestamp
+            try record([.upsert(.workout(workout))], at: now, in: db)
+        }
+    }
+
+    public func cancelWorkout() throws {
+        try db.write { db in
+            guard let workout = try PhoneWorkout.live(in: db) else {
+                throw WatchStoreError.noWorkout
+            }
+            try record(History.deletion(of: workout.id, in: db), in: db)
+        }
+    }
+
+    public func template(id: String) throws -> Template? {
+        try db.read { db in
+            try Replica.entity(Setlog_V1_Template.self, in: "templates", id: id, db: db).map { Template($0) }
+        }
+    }
+
+    public func lastSets(exerciseID: String) throws -> LastSets? {
+        try db.read { db in
+            try Replica.lastSets(in: db).first { $0.exerciseID == exerciseID }.map { try LastSets($0) }
+        }
+    }
+
     public func applyRelayed(_ events: [Setlog_V1_Event]) throws {
         try db.write { db in
             for event in events where try Self.apply(event, in: db) {
@@ -191,10 +313,31 @@ public final class PhoneStore: Sendable {
         try db.read { db in try Replica.lastSets(in: db).map { try LastSets($0) } }
     }
 
-    private func record(_ changes: [Change], in db: Database) throws {
-        let events = try EventAssembly.record(changes, deviceID: deviceID, at: .watchNow(), in: db)
+    private func record(_ changes: [Change], at now: Date = .watchNow(), in db: Database) throws {
+        let events = try EventAssembly.record(changes, deviceID: deviceID, at: now, in: db)
         for event in events {
             try Self.apply(event, in: db)
+        }
+    }
+
+    private static func requireCurrent(in db: Database) throws -> CurrentWorkout {
+        guard let current = try PhoneWorkout.load(in: db) else {
+            throw WatchStoreError.noWorkout
+        }
+        return current
+    }
+
+    private static func newWorkoutExercise(
+        _ exerciseID: String,
+        in current: CurrentWorkout,
+        db: Database
+    ) throws -> Setlog_V1_WorkoutExercise {
+        let position = try PhoneWorkout.nextExercisePosition(workoutID: current.workout.id, in: db)
+        return .with { workoutExercise in
+            workoutExercise.id = PhoneWorkout.newID()
+            workoutExercise.workoutID = current.workout.id
+            workoutExercise.exerciseID = exerciseID
+            workoutExercise.position = Int32(position)
         }
     }
 
