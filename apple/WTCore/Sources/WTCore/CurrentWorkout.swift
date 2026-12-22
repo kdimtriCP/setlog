@@ -11,7 +11,7 @@ public enum SetType: Int, Sendable, CaseIterable {
 
 extension SetType: DatabaseValueConvertible {}
 
-public struct Workout: Sendable, Equatable {
+public struct Workout: Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
     public let templateID: String?
@@ -30,7 +30,7 @@ public struct WorkoutExercise: Sendable, Equatable {
     public let notes: String
 }
 
-public struct WorkoutSet: Sendable, Equatable {
+public struct WorkoutSet: Sendable, Equatable, Identifiable {
     public let id: String
     public let workoutExerciseID: String
     public let position: Int

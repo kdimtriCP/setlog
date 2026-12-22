@@ -13,7 +13,7 @@ public enum ExerciseKind: Int, Sendable, CaseIterable {
 
 extension ExerciseKind: DatabaseValueConvertible {}
 
-public struct Exercise: Sendable, Equatable {
+public struct Exercise: Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
     public var kind: ExerciseKind
@@ -69,7 +69,7 @@ public struct TemplateItem: Sendable, Equatable {
     }
 }
 
-public struct Template: Sendable, Equatable {
+public struct Template: Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
     public var position: Int

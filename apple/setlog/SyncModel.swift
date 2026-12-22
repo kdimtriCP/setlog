@@ -18,16 +18,6 @@ final class SyncModel {
     private let store: PhoneStore
     private let engine: SyncEngine
 
-    static func open() throws -> SyncModel {
-        let directory = try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
-        return try SyncModel(store: PhoneStore(path: directory.appending(path: "setlog.sqlite")))
-    }
-
     init(store: PhoneStore) {
         self.store = store
         engine = SyncEngine(store: store)

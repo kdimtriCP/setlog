@@ -6,25 +6,58 @@
 //
 
 import SwiftUI
+import WTCore
 
 @main
 struct setlogApp: App {
-    @State private var opened = Result { try SyncModel.open() }
+    @State private var opened = Result { try Models.open() }
 
     var body: some Scene {
         WindowGroup {
             switch opened {
-            case let .success(model):
-                NavigationStack {
-                    SettingsView()
+            case let .success(models):
+                TabView {
+                    Tab("Упражнения", systemImage: "dumbbell") {
+                        NavigationStack { ExercisesView() }
+                    }
+                    Tab("Шаблоны", systemImage: "list.bullet.rectangle") {
+                        NavigationStack { TemplatesView() }
+                    }
+                    Tab("История", systemImage: "calendar") {
+                        NavigationStack { HistoryView() }
+                    }
+                    Tab("Настройки", systemImage: "gearshape") {
+                        NavigationStack { SettingsView() }
+                    }
                 }
-                .environment(model)
-                .task { await model.sync() }
+                .environment(models.sync)
+                .environment(models.console)
+                .task {
+                    await models.sync.sync()
+                    models.console.reload()
+                }
             case let .failure(error):
                 ScrollView {
                     Text("База не открылась: \(String(describing: error))")
                 }
             }
         }
+    }
+}
+
+@MainActor
+private struct Models {
+    let sync: SyncModel
+    let console: ConsoleModel
+
+    static func open() throws -> Models {
+        let directory = try FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+        let store = try PhoneStore(path: directory.appending(path: "setlog.sqlite"))
+        return Models(sync: SyncModel(store: store), console: ConsoleModel(store: store))
     }
 }
