@@ -11,11 +11,7 @@ enum WatchDatabase {
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
-            try db.create(table: "device_identity", options: [.strict]) { t in
-                t.primaryKey("id", .integer).check { $0 == 1 }
-                t.column("device_id", .text).notNull()
-                t.column("next_device_seq", .integer).notNull()
-            }
+            try DeviceIdentity.createTable(in: db)
             try db.create(table: "snapshot_meta", options: [.strict]) { t in
                 t.primaryKey("id", .integer).check { $0 == 1 }
                 t.column("version", .integer).notNull()

@@ -23,3 +23,9 @@ extension Date {
         Date(milliseconds: Date().milliseconds)
     }
 }
+
+extension Google_Protobuf_Timestamp {
+    var nanoseconds: Int64 {
+        seconds * 1_000_000_000 + Int64(nanos)
+    }
+}

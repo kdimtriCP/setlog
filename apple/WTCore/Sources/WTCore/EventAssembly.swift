@@ -2,13 +2,20 @@ import Foundation
 import GRDB
 import WTProto
 
-enum Change {
+public enum Change: Sendable {
     case upsert(Setlog_V1_Event.OneOf_Payload)
     case delete(Setlog_V1_EntityKind, entityID: String)
 }
 
 enum EventAssembly {
-    static func record(_ changes: [Change], deviceID: String, at now: Date, in db: Database) throws {
+    @discardableResult
+    static func record(
+        _ changes: [Change],
+        deviceID: String,
+        at now: Date,
+        in db: Database
+    ) throws -> [Setlog_V1_Event] {
+        var events: [Setlog_V1_Event] = []
         for change in changes {
             var event = Setlog_V1_Event()
             event.eventID = UUID().uuidString.lowercased()
@@ -32,10 +39,12 @@ enum EventAssembly {
                 bytes: event.serializedData(),
                 in: db
             )
+            events.append(event)
         }
+        return events
     }
 
-    private static func identity(of payload: Setlog_V1_Event.OneOf_Payload) -> (Setlog_V1_EntityKind, String) {
+    static func identity(of payload: Setlog_V1_Event.OneOf_Payload) -> (Setlog_V1_EntityKind, String) {
         switch payload {
         case let .exercise(exercise): (.exercise, exercise.id)
         case let .template(template): (.template, template.id)

@@ -9,7 +9,7 @@ public struct LastSets: Sendable, Equatable {
 }
 
 extension LastSets {
-    init(_ proto: Setlog_V1_LastSets) throws {
+    public init(_ proto: Setlog_V1_LastSets) throws {
         guard proto.hasWorkoutDate else {
             throw WatchStoreError.malformedProto("last_sets \(proto.exerciseID): no workout_date")
         }
@@ -20,7 +20,7 @@ extension LastSets {
         )
     }
 
-    var proto: Setlog_V1_LastSets {
+    public var proto: Setlog_V1_LastSets {
         var proto = Setlog_V1_LastSets()
         proto.exerciseID = exerciseID
         proto.workoutDate = workoutDate.timestamp

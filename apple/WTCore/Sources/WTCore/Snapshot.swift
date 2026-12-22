@@ -22,4 +22,15 @@ enum Snapshot {
     static func version(in db: Database) throws -> Int64 {
         try Int64.fetchOne(db, sql: "SELECT version FROM snapshot_meta WHERE id = 1") ?? 0
     }
+
+    static func build(in db: Database) throws -> Data {
+        let exercises = try Replica.exercises(in: db).filter { !$0.archived }
+        let ids = Set(exercises.map(\.id))
+        return try Setlog_V1_WatchSnapshot.with { snapshot in
+            snapshot.version = try EventLog.maxServerSeq(in: db)
+            snapshot.exercises = exercises
+            snapshot.templates = try Replica.templates(in: db).filter { !$0.archived }
+            snapshot.lastSets = try Replica.lastSets(in: db).filter { ids.contains($0.exerciseID) }
+        }.serializedData()
+    }
 }
