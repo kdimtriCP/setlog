@@ -41,12 +41,26 @@ public final class PhoneStore: Sendable {
             for event in events {
                 try Self.apply(event, in: db)
             }
-            try EventLog.setCursor(cursor, in: db)
+            try SyncState.setCursor(cursor, in: db)
         }
     }
 
     public func cursor() throws -> Int64 {
-        try db.read { db in try EventLog.cursor(in: db) }
+        try db.read { db in try SyncState.cursor(in: db) }
+    }
+
+    public func beginSync(server: String) throws {
+        try db.write { db in try SyncState.begin(server: server, in: db) }
+    }
+
+    public func finishSync() throws {
+        try db.write { db in try SyncState.finish(at: .watchNow(), in: db) }
+    }
+
+    public func syncStatus() throws -> SyncStatus {
+        try db.read { db in
+            try SyncStatus(lastSuccess: SyncState.lastSuccess(in: db), outboxCount: Outbox.pendingCount(in: db))
+        }
     }
 
     public func pendingEvents(limit: Int) throws -> [PendingEvent] {

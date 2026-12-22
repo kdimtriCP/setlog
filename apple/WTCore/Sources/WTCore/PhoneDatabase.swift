@@ -18,8 +18,12 @@ enum PhoneDatabase {
                 t.column("bytes", .blob).notNull()
                 t.column("sent_at", .integer)
             }
-            try EventLog.createTables(in: db)
+            try EventLog.createTable(in: db)
+            try SyncState.createTable(in: db)
             try Projection.createTables(in: db)
+        }
+        migrator.registerMigration("v2") { db in
+            try SyncState.addServerAndSuccess(in: db)
         }
         return migrator
     }
