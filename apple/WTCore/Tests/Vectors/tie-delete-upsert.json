@@ -1,0 +1,21 @@
+{
+  "name": "tie-delete-upsert",
+  "description": "Equal occurred_at of a DELETE and an UPSERT: only event_id decides, the operation does not.",
+  "events": [
+    {"eventId":"e0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_DELETE","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001"},
+    {"eventId":"e0000000-0000-4000-8000-000000000002","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"upsert has the larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000004","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"4","occurredAt":"2026-03-31T08:00:01Z","op":"OP_DELETE","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000002"},
+    {"eventId":"e0000000-0000-4000-8000-000000000003","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"3","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000002","exercise":{"id":"10000000-0000-4000-8000-000000000002","name":"delete has the larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}}
+  ],
+  "expected": {
+    "logEvents": 4,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"upsert has the larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [],
+    "workouts": [],
+    "workoutExercises": [],
+    "sets": [],
+    "lastSets": []
+  }
+}
