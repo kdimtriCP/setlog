@@ -42,7 +42,7 @@ public struct Template: Sendable, Equatable {
 }
 
 extension Exercise {
-    init(_ proto: Setlog_V1_Exercise) throws {
+    public init(_ proto: Setlog_V1_Exercise) throws {
         guard let kind = ExerciseKind(rawValue: proto.kind.rawValue) else {
             throw WatchStoreError.malformedProto("exercise \(proto.id): kind \(proto.kind.rawValue)")
         }
@@ -57,7 +57,7 @@ extension Exercise {
         )
     }
 
-    var proto: Setlog_V1_Exercise {
+    public var proto: Setlog_V1_Exercise {
         var proto = Setlog_V1_Exercise()
         proto.id = id
         proto.name = name
@@ -71,7 +71,7 @@ extension Exercise {
 }
 
 extension TemplateItem {
-    init(_ proto: Setlog_V1_TemplateItem) {
+    public init(_ proto: Setlog_V1_TemplateItem) {
         self.init(
             exerciseID: proto.exerciseID,
             position: Int(proto.position),
@@ -83,7 +83,7 @@ extension TemplateItem {
         )
     }
 
-    var proto: Setlog_V1_TemplateItem {
+    public var proto: Setlog_V1_TemplateItem {
         var proto = Setlog_V1_TemplateItem()
         proto.exerciseID = exerciseID
         proto.position = Int32(position)
@@ -97,7 +97,7 @@ extension TemplateItem {
 }
 
 extension Template {
-    init(_ proto: Setlog_V1_Template) {
+    public init(_ proto: Setlog_V1_Template) {
         self.init(
             id: proto.id,
             name: proto.name,
@@ -107,7 +107,7 @@ extension Template {
         )
     }
 
-    var proto: Setlog_V1_Template {
+    public var proto: Setlog_V1_Template {
         var proto = Setlog_V1_Template()
         proto.id = id
         proto.name = name

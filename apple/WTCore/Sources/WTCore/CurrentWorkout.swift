@@ -78,7 +78,7 @@ public struct CurrentWorkout: Sendable, Equatable {
 }
 
 extension Workout {
-    init(_ proto: Setlog_V1_Workout) throws {
+    public init(_ proto: Setlog_V1_Workout) throws {
         guard proto.hasStartedAt else {
             throw WatchStoreError.malformedProto("workout \(proto.id): no started_at")
         }
@@ -93,7 +93,7 @@ extension Workout {
         )
     }
 
-    var proto: Setlog_V1_Workout {
+    public var proto: Setlog_V1_Workout {
         var proto = Setlog_V1_Workout()
         proto.id = id
         proto.name = name
@@ -109,7 +109,7 @@ extension Workout {
 }
 
 extension WorkoutExercise {
-    init(_ proto: Setlog_V1_WorkoutExercise) {
+    public init(_ proto: Setlog_V1_WorkoutExercise) {
         self.init(
             id: proto.id,
             workoutID: proto.workoutID,
@@ -120,7 +120,7 @@ extension WorkoutExercise {
         )
     }
 
-    var proto: Setlog_V1_WorkoutExercise {
+    public var proto: Setlog_V1_WorkoutExercise {
         var proto = Setlog_V1_WorkoutExercise()
         proto.id = id
         proto.workoutID = workoutID
@@ -133,7 +133,7 @@ extension WorkoutExercise {
 }
 
 extension WorkoutSet {
-    init(_ proto: Setlog_V1_Set) throws {
+    public init(_ proto: Setlog_V1_Set) throws {
         guard let type = SetType(rawValue: proto.type.rawValue) else {
             throw WatchStoreError.malformedProto("set \(proto.id): type \(proto.type.rawValue)")
         }
@@ -151,7 +151,7 @@ extension WorkoutSet {
         )
     }
 
-    var proto: Setlog_V1_Set {
+    public var proto: Setlog_V1_Set {
         var proto = Setlog_V1_Set()
         proto.id = id
         proto.workoutExerciseID = workoutExerciseID

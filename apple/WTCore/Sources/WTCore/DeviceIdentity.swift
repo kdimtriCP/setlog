@@ -2,6 +2,14 @@ import Foundation
 import GRDB
 
 enum DeviceIdentity {
+    static func createTable(in db: Database) throws {
+        try db.create(table: "device_identity", options: [.strict]) { t in
+            t.primaryKey("id", .integer).check { $0 == 1 }
+            t.column("device_id", .text).notNull()
+            t.column("next_device_seq", .integer).notNull()
+        }
+    }
+
     static func ensure(kind: String, in db: Database) throws -> String {
         if let deviceID = try String.fetchOne(db, sql: "SELECT device_id FROM device_identity WHERE id = 1") {
             return deviceID
