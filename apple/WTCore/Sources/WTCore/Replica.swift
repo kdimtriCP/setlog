@@ -68,6 +68,11 @@ enum Replica {
         return byExercise.keys.sorted().map { byExercise[$0]! }
     }
 
+    static func entity<M: SwiftProtobuf.Message>(_: M.Type, in table: String, id: String, db: Database) throws -> M? {
+        try Data.fetchOne(db, sql: "SELECT bytes FROM \(table) WHERE id = ? AND deleted = 0", arguments: [id])
+            .map { try M(serializedBytes: $0) }
+    }
+
     private static func later(_ workout: Setlog_V1_Workout, than other: Setlog_V1_Workout) -> Bool {
         let started = workout.startedAt.nanoseconds
         let otherStarted = other.startedAt.nanoseconds

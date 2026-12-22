@@ -15,11 +15,96 @@ public final class PhoneStore: Sendable {
     }
 
     public func record(_ changes: [Change]) throws {
+        try db.write { db in try record(changes, in: db) }
+    }
+
+    public func saveExercise(_ exercise: Exercise) throws {
+        try record([.upsert(.exercise(exercise.proto))])
+    }
+
+    public func saveTemplate(_ template: Template) throws {
+        try record([.upsert(.template(template.proto))])
+    }
+
+    public func moveTemplates(from source: IndexSet, to destination: Int) throws {
         try db.write { db in
-            let events = try EventAssembly.record(changes, deviceID: deviceID, at: .watchNow(), in: db)
-            for event in events {
-                try Self.apply(event, in: db)
+            let active = try Replica.templates(in: db).filter { !$0.archived }
+            var changes: [Change] = []
+            for (index, template) in TemplateOrder.moved(active, from: source, to: destination).enumerated()
+                where template.position != Int32(index + 1) {
+                var template = template
+                template.position = Int32(index + 1)
+                changes.append(.upsert(.template(template)))
             }
+            try record(changes, in: db)
+        }
+    }
+
+    public func history(calendar: Calendar) throws -> [HistoryDay] {
+        try History.days(workouts(), calendar: calendar)
+    }
+
+    public func workoutDetail(id: String) throws -> WorkoutDetail? {
+        try db.read { db in try History.detail(workoutID: id, in: db) }
+    }
+
+    public func updateWorkout(id: String, name: String, notes: String) throws {
+        try db.write { db in
+            guard var workout = try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: id, db: db) else {
+                throw WatchStoreError.noWorkout
+            }
+            workout.name = name
+            workout.notes = notes
+            try record([.upsert(.workout(workout))], in: db)
+        }
+    }
+
+    public func updateWorkoutExercise(id: String, notes: String) throws {
+        try db.write { db in
+            guard var workoutExercise = try Replica.entity(
+                Setlog_V1_WorkoutExercise.self, in: "workout_exercises", id: id, db: db
+            ) else {
+                throw WatchStoreError.unknownWorkoutExercise(id)
+            }
+            workoutExercise.notes = notes
+            try record([.upsert(.workoutExercise(workoutExercise))], in: db)
+        }
+    }
+
+    public func addSet(workoutExerciseID: String) throws {
+        try db.write { db in
+            guard let set = try History.newSet(workoutExerciseID: workoutExerciseID, in: db) else {
+                throw WatchStoreError.unknownWorkoutExercise(workoutExerciseID)
+            }
+            try record([.upsert(.set(set))], in: db)
+        }
+    }
+
+    public func updateSet(id: String, _ entry: SetEntry, kind: ExerciseKind) throws {
+        try db.write { db in
+            guard var set = try Replica.entity(Setlog_V1_Set.self, in: "sets", id: id, db: db) else {
+                throw WatchStoreError.unknownSet(id)
+            }
+            entry.write(to: &set, kind: kind)
+            try record([.upsert(.set(set))], in: db)
+        }
+    }
+
+    public func deleteSet(id: String) throws {
+        try db.write { db in
+            guard try Replica.entity(Setlog_V1_Set.self, in: "sets", id: id, db: db) != nil else {
+                throw WatchStoreError.unknownSet(id)
+            }
+            try record([.delete(.set, entityID: id)], in: db)
+        }
+    }
+
+    public func deleteWorkout(id: String) throws {
+        try db.write { db in
+            guard try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: id, db: db) != nil else {
+                throw WatchStoreError.noWorkout
+            }
+            try record(History.deletion(of: id, in: db), in: db)
         }
     }
 
@@ -99,6 +184,13 @@ public final class PhoneStore: Sendable {
 
     public func lastSets() throws -> [LastSets] {
         try db.read { db in try Replica.lastSets(in: db).map { try LastSets($0) } }
+    }
+
+    private func record(_ changes: [Change], in db: Database) throws {
+        let events = try EventAssembly.record(changes, deviceID: deviceID, at: .watchNow(), in: db)
+        for event in events {
+            try Self.apply(event, in: db)
+        }
     }
 
     @discardableResult

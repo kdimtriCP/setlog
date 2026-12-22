@@ -1,4 +1,5 @@
 import Foundation
+import WTProto
 
 public enum SetField: Sendable, CaseIterable {
     case weight
@@ -80,5 +81,23 @@ public struct SetEntry: Sendable, Equatable {
             distanceM: fields.contains(.distance) ? distanceM : 0,
             rpe: rpe
         )
+    }
+
+    func write(to set: inout Setlog_V1_Set, kind: ExerciseKind) {
+        let fields = Self.fields(for: kind)
+        set.type = Setlog_V1_SetType(rawValue: type.rawValue)!
+        set.rpe = rpe
+        if fields.contains(.weight) {
+            set.weightKg = weightKg
+        }
+        if fields.contains(.reps) {
+            set.reps = Int32(reps)
+        }
+        if fields.contains(.duration) {
+            set.durationSec = Int32(durationSec)
+        }
+        if fields.contains(.distance) {
+            set.distanceM = distanceM
+        }
     }
 }
