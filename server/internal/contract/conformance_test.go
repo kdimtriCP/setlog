@@ -118,7 +118,7 @@ func openDatabase(t *testing.T) *sql.DB {
 func syncService(db *sql.DB) *service.SyncService {
 	log := biz.NewEventLog(data.NewEventStore(db), service.DecodePayload)
 
-	return service.NewSyncService(biz.NewSync(log, data.NewCursorStore(db)))
+	return service.NewSyncService(biz.NewSync(log, data.NewCursorStore(db), data.NewSyncStatsStore(db)))
 }
 
 func push(t *testing.T, db *sql.DB, events []*setlogv1.Event) {

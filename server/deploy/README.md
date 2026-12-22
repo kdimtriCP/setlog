@@ -52,7 +52,11 @@ journalctl --user -u setlog-cert.service -n 5                # renewal result
 tailscale ip -4   # must equal the host part of GRPC_ADDR in ~/setlog/env
 TOKEN=$(sed -n 's/^AUTH_TOKEN=//p' ~/setlog/env)              # the token a client needs
 (set -a; . ~/setlog/env; exec ~/setlog/bin/cli <command>)     # cli against the live db
+curl -s 127.0.0.1:8080/stats | jq                             # sync counters, log size, cursors
+(set -a; . ~/setlog/env; exec ~/setlog/bin/cli stats) | jq    # the same without the api
 ```
+
+Counters live in the database and survive restarts; they start at zero when the migration that adds them is applied. A push is rejected whole, so `rejected` counts every event of the refused batch: a number that keeps growing means a client is retrying a bad batch. `last_push_at` and `cursor.pulled_at` tell when a device was last heard from.
 
 ## Restore from a snapshot
 

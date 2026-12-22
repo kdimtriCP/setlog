@@ -29,17 +29,24 @@ func (s *SyncService) Push(ctx context.Context, req *setlogv1.PushRequest) (*set
 	for _, e := range req.GetEvents() {
 		event, err := eventFromProto(e)
 		if err != nil {
-			return nil, transportError(err)
+			return nil, s.rejectPush(ctx, req, err)
 		}
 		events = append(events, event)
 	}
 
 	res, err := s.sync.Push(ctx, req.GetDeviceId(), events)
 	if err != nil {
-		return nil, transportError(err)
+		return nil, s.rejectPush(ctx, req, err)
 	}
 
 	return &setlogv1.PushResponse{LastServerSeq: res.LastServerSeq}, nil
+}
+
+func (s *SyncService) rejectPush(ctx context.Context, req *setlogv1.PushRequest, cause error) error {
+	err := transportError(cause)
+	s.sync.CountRejected(ctx, req.GetDeviceId(), kerrors.Reason(err), len(req.GetEvents()))
+
+	return err
 }
 
 func (s *SyncService) Pull(ctx context.Context, req *setlogv1.PullRequest) (*setlogv1.PullResponse, error) {
