@@ -3,6 +3,7 @@ Description=setlog: refresh the tailnet TLS certificate and restart setlog
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/tailscale cert --cert-file=%h/setlog/tls/cert.pem --key-file=%h/setlog/tls/key.pem --min-validity=720h nsdev.tail5948a4.ts.net
+EnvironmentFile=%h/setlog/env
+ExecStart=/usr/bin/tailscale cert --cert-file=%h/setlog/tls/cert.pem --key-file=%h/setlog/tls/key.pem --min-validity=720h ${TLS_CERT_DOMAIN}
 ExecStartPost=/usr/bin/systemctl --user try-restart setlog.service
 TimeoutStartSec=5min
