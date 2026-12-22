@@ -1,0 +1,14 @@
+[Unit]
+Description=setlog staging: wipe the database, load the seed, start again
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+Environment=SQLITE_PATH=%h/setlog-staging/data/setlog.db
+EnvironmentFile=%h/setlog-staging/env
+ExecStart=/usr/bin/systemctl --user stop setlog-staging.service
+ExecStart=/usr/bin/rm -f %h/setlog-staging/data/setlog.db %h/setlog-staging/data/setlog.db-wal %h/setlog-staging/data/setlog.db-shm
+ExecStart=%h/setlog/bin/cli migrate
+ExecStart=%h/setlog/bin/cli import-strong --templates-from-history %h/setlog-staging/seed.csv
+ExecStart=/usr/bin/systemctl --user start setlog-staging.service
+ExecStart=/usr/bin/curl -sS --fail --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null http://${HTTP_ADDR}/healthz
