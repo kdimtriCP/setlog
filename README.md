@@ -19,9 +19,10 @@ Conflicts on one entity resolve by the larger `occurred_at`, then the larger `ev
 
 ## Status
 
-- Server: event store, projections, `SyncService` Push/Pull over gRPC with TLS, Strong CSV import, `verify`, `export-csv`, `merge-exercise`. Deployed.
-- Watch: local store, outbox, workout screens (start, workout, set entry, finish), survives an app restart. Rest timer and HealthKit are in progress.
-- iPhone: replica and sync are in progress; the app target is still a stub.
+- Server: event store, projections, `SyncService` Push/Pull over gRPC with TLS, Strong CSV import, `verify`, `export-csv`, `merge-exercise`, sync counters on a localhost `/stats`. Deployed, with a disposable staging instance for client tests.
+- Watch: local store, outbox, workout screens (start, workout, set entry, finish), survives an app restart. Rest timer and HealthKit wait for a device build.
+- iPhone: full replica that applies events by the same conflict rule as the server (checked against vectors generated from the Go code), sync engine, exercises, templates, history and settings screens.
+- Watch ↔ iPhone relay over WatchConnectivity is merged but not yet checked on devices: the simulator does not deliver `transferUserInfo` and `transferFile`.
 
 ## Layout
 
