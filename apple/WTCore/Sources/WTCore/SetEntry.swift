@@ -113,6 +113,17 @@ public struct SetEntry: Sendable, Equatable {
         return entry
     }
 
+    public func adding(_ steps: Int, to field: SetField, weightStep: Double) -> SetEntry {
+        var entry = self
+        switch field {
+        case .weight: entry.weightKg = max(weightKg + Double(steps) * (weightStep > 0 ? weightStep : 2.5), 0)
+        case .reps: entry.reps = max(reps + steps * Self.repsStep, 0)
+        case .duration: entry.durationSec = max(durationSec + steps * Self.durationStepSec, 0)
+        case .distance: entry.distanceM = max(distanceM + Double(steps) * Self.distanceStepM, 0)
+        }
+        return entry
+    }
+
     public static func number(_ text: String) -> Double? {
         let text = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard let value = Double(text), value.isFinite, value >= 0 else {
