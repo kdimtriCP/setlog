@@ -68,3 +68,44 @@ cp /home/.snapshots/<N>/snapshot/kdimtri/setlog/data/setlog.db* ~/setlog/data/ \
 ```
 
 Copy `setlog.db` and `setlog.db-wal` from the same snapshot, never one without the other: the snapshot is atomic, so together they are a consistent, crash-safe state. The same goes for `env` and `tls/` if they were lost. This relies on passwordless `sudo -n` for `snapper` and on the user's read ACL on `/home/.snapshots` already being set up.
+
+## Staging
+
+A second instance for client tests, next to the live one. The event log is append-only, so a test event sent to the live server stays there for good; staging can be wiped. It runs the same binary with the same certificate, and has its own token, ports and database in `~/setlog-staging`.
+
+| | live | staging |
+|---|---|---|
+| address for a client | `nsdev.tail5948a4.ts.net:9090` | `nsdev.tail5948a4.ts.net:9091` |
+| HTTP, localhost only | `127.0.0.1:8080` | `127.0.0.1:8081` |
+| token | `AUTH_TOKEN` in `~/setlog/env` | `AUTH_TOKEN` in `~/setlog-staging/env` |
+| database | `~/setlog/data` | `~/setlog-staging/data` |
+
+Install once, after the live instance. The last command creates the database, loads the seed and starts the service:
+
+```
+install -d -m 700 ~/setlog-staging ~/setlog-staging/data
+install -m 600 ~/setlog/src/server/deploy/env.staging.example ~/setlog-staging/env
+sed -i "s/^AUTH_TOKEN=.*/AUTH_TOKEN=$(openssl rand -hex 32)/" ~/setlog-staging/env
+install -m 644 ~/setlog/src/server/deploy/staging-seed.csv ~/setlog-staging/seed.csv
+install -D -m 644 -t ~/.config/systemd/user/ ~/setlog/src/server/deploy/setlog-staging.service \
+    ~/setlog/src/server/deploy/setlog-staging-reset.service
+systemctl --user daemon-reload
+systemctl --user enable setlog-staging.service
+systemctl --user start setlog-staging-reset.service
+```
+
+Reset: stop, wipe the database, migrate, import the seed, start. The command returns when staging answers again:
+
+```
+systemctl --user start setlog-staging-reset.service
+```
+
+The seed is synthetic, and its event ids are the same after every reset. A client that has synced with staging before must drop its replica and cursor too: `server_seq` starts from 1 again.
+
+```
+journalctl --user -u setlog-staging-reset.service -n 20       # why a reset failed; staging stays stopped
+TOKEN=$(sed -n 's/^AUTH_TOKEN=//p' ~/setlog-staging/env)      # the token a client needs
+SQLITE_PATH=~/setlog-staging/data/setlog.db ~/setlog/bin/cli verify
+```
+
+Restarting `setlog.service` restarts staging as well, so it picks up a rebuilt binary and a renewed certificate. Stopping `setlog.service` stops staging, and starting it again does not bring staging back: run `systemctl --user start setlog-staging.service`.

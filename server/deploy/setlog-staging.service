@@ -1,0 +1,15 @@
+[Unit]
+Description=setlog staging API: a disposable second instance for client tests
+PartOf=setlog.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+Environment=SQLITE_PATH=%h/setlog-staging/data/setlog.db
+EnvironmentFile=%h/setlog-staging/env
+ExecStart=%h/setlog/bin/api
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
