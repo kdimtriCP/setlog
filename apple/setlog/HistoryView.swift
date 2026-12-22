@@ -69,18 +69,22 @@ struct WorkoutDetailView: View {
                     Button("Удалить тренировку", role: .destructive) {
                         confirmingDelete = true
                     }
+                    .confirmationDialog(
+                        "Удалить тренировку со всеми сетами?",
+                        isPresented: $confirmingDelete,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Удалить", role: .destructive) {
+                            model.deleteWorkout(id: id)
+                            dismiss()
+                        }
+                    }
                 }
             }
         }
         .navigationTitle(model.workout?.workout.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.openWorkout(id: id) }
-        .confirmationDialog("Удалить тренировку со всеми сетами?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Удалить", role: .destructive) {
-                model.deleteWorkout(id: id)
-                dismiss()
-            }
-        }
         .sheet(item: $editingSet) { edit in
             SetForm(edit: edit)
         }
@@ -160,18 +164,40 @@ struct SetForm: View {
     @Environment(ConsoleModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var entry: SetEntry
+    @State private var texts: [SetField: String]
 
     init(edit: SetEdit) {
         self.edit = edit
-        _entry = State(initialValue: SetEntry(editing: edit.set))
+        let entry = SetEntry(editing: edit.set)
+        _entry = State(initialValue: entry)
+        _texts = State(initialValue: Dictionary(
+            uniqueKeysWithValues: SetEntry.fields(for: edit.exercise.kind).map { ($0, entry.text($0)) }
+        ))
+    }
+
+    private var fields: [SetField] {
+        SetEntry.fields(for: edit.exercise.kind)
+    }
+
+    private var parsed: SetEntry? {
+        fields.reduce(Optional(entry)) { entry, field in
+            entry?.setting(field, text: texts[field] ?? "")
+        }
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(SetEntry.fields(for: edit.exercise.kind), id: \.self) { field in
-                        fieldRow(field)
+                    ForEach(fields, id: \.self) { field in
+                        LabeledContent(title(field)) {
+                            TextField(title(field), text: Binding(
+                                get: { texts[field] ?? "" },
+                                set: { texts[field] = $0 }
+                            ))
+                            .keyboardType(field == .weight || field == .distance ? .decimalPad : .numberPad)
+                            .multilineTextAlignment(.trailing)
+                        }
                     }
                 }
                 Section {
@@ -195,41 +221,23 @@ struct SetForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
-                        model.updateSet(id: edit.set.id, entry, kind: edit.exercise.kind)
+                        if let parsed {
+                            model.updateSet(id: edit.set.id, parsed, kind: edit.exercise.kind)
+                        }
                         dismiss()
                     }
+                    .disabled(parsed == nil)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func fieldRow(_ field: SetField) -> some View {
+    private func title(_ field: SetField) -> String {
         switch field {
-        case .weight:
-            numberRow("Вес, кг", value: $entry.weightKg, keyboard: .decimalPad)
-        case .reps:
-            numberRow("Повторы", value: $entry.reps, keyboard: .numberPad)
-        case .duration:
-            numberRow("Время, с", value: $entry.durationSec, keyboard: .numberPad)
-        case .distance:
-            numberRow("Дистанция, м", value: $entry.distanceM, keyboard: .decimalPad)
-        }
-    }
-
-    private func numberRow(_ title: String, value: Binding<Double>, keyboard: UIKeyboardType) -> some View {
-        LabeledContent(title) {
-            TextField(title, value: value, format: .number)
-                .keyboardType(keyboard)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private func numberRow(_ title: String, value: Binding<Int>, keyboard: UIKeyboardType) -> some View {
-        LabeledContent(title) {
-            TextField(title, value: value, format: .number)
-                .keyboardType(keyboard)
-                .multilineTextAlignment(.trailing)
+        case .weight: "Вес, кг"
+        case .reps: "Повторы"
+        case .duration: "Время, с"
+        case .distance: "Дистанция, м"
         }
     }
 }

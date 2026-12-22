@@ -76,11 +76,23 @@ struct ExerciseForm: View {
     @Environment(ConsoleModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Exercise
+    @State private var weightStep: String
     private let isNew: Bool
 
     init(exercise: Exercise, isNew: Bool) {
         _draft = State(initialValue: exercise)
+        _weightStep = State(initialValue: SetEntry.format(exercise.weightStepKg))
         self.isNew = isNew
+    }
+
+    private var parsed: Exercise? {
+        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let step = SetEntry.number(weightStep) else {
+            return nil
+        }
+        var exercise = draft
+        exercise.weightStepKg = step
+        return exercise
     }
 
     var body: some View {
@@ -99,7 +111,7 @@ struct ExerciseForm: View {
                         LabeledContent("Отдых", value: "\(draft.defaultRestSec) с")
                     }
                     LabeledContent("Шаг веса, кг") {
-                        TextField("2.5", value: $draft.weightStepKg, format: .number)
+                        TextField("2.5", text: $weightStep)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                     }
@@ -119,10 +131,12 @@ struct ExerciseForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Сохранить") {
-                        model.save(draft)
+                        if let parsed {
+                            model.save(parsed)
+                        }
                         dismiss()
                     }
-                    .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(parsed == nil)
                 }
             }
         }
