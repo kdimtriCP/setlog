@@ -67,10 +67,30 @@ func newStrongImportService(store *recordingStore) *StrongImportService {
 }
 
 func TestDecodeStrongCSV(t *testing.T) {
-	rows, err := decodeStrongCSV([]byte(strongSample))
+	h, err := decodeStrongCSV([]byte(strongSample))
 
 	require.NoError(t, err)
-	require.Equal(t, sampleRows(), rows)
+	require.Equal(t, setlog.History{Rows: sampleRows()}, h)
+}
+
+func TestDecodeStrongCSVRestTimer(t *testing.T) {
+	csv := strongHeader +
+		`2026-08-24 06:24:50,"legs and arms ",48m,"Squat (Barbell)",W,20.0,10.0,0,0.0,
+2026-08-24 06:24:50,"legs and arms ",48m,"Squat (Barbell) ",Rest Timer,0,0.0,0,60.0,
+2026-08-24 06:24:50,"legs and arms ",48m,"Squat (Barbell)",1,50.0,8.0,0,0.0,
+2026-08-24 06:24:50,"legs and arms ",48m,"Squat (Barbell)",Rest Timer,0,0.0,0,120.0,
+2026-08-24 06:24:50,"legs and arms ",48m,"Elliptical Machine",1,0,0.0,0,600.0,
+2026-08-24 06:24:50,"legs and arms ",48m,"Elliptical Machine",Rest Timer,0,0.0,0,0.0,
+`
+
+	h, err := decodeStrongCSV([]byte(csv))
+
+	require.NoError(t, err)
+	require.Equal(t, setlog.History{Rows: sampleRows(), Rests: []setlog.HistoryRest{
+		{ExerciseName: "Squat (Barbell)", Sec: 60},
+		{ExerciseName: "Squat (Barbell)", Sec: 120},
+		{ExerciseName: "Elliptical Machine"},
+	}}, h)
 }
 
 func TestDecodeStrongCSVByHeader(t *testing.T) {
@@ -81,10 +101,10 @@ func TestDecodeStrongCSVByHeader(t *testing.T) {
 	want[0].Notes = "slow"
 	want[0].WorkoutNotes = "tired"
 
-	rows, err := decodeStrongCSV([]byte(csv))
+	h, err := decodeStrongCSV([]byte(csv))
 
 	require.NoError(t, err)
-	require.Equal(t, want, rows)
+	require.Equal(t, setlog.History{Rows: want}, h)
 }
 
 func TestParseStrongDuration(t *testing.T) {
@@ -143,6 +163,13 @@ func TestDecodeStrongCSVRejects(t *testing.T) {
 			strongHeader + strongGoodRow + "2026-08-24 06:24:50,legs,48m,Squat,X,50.0,8.0,0,0.0,\n",
 			`strong csv: line 3: Set Order: "X" is neither`,
 		},
+		{
+			"rest timer in another case",
+			strongHeader + "2026-08-24 06:24:50,legs,48m,Squat,rest timer,0,0.0,0,60.0,\n",
+			`line 2: Set Order: "rest timer" is neither`,
+		},
+		{"rest timer junk", strongHeader + "2026-08-24 06:24:50,legs,48m,Squat,Rest Timer,0,0.0,0,soon,\n", "line 2: Seconds:"},
+		{"rest timer without exercise", strongHeader + "2026-08-24 06:24:50,legs,48m,,Rest Timer,0,0.0,0,60.0,\n", "line 2: Exercise Name: empty"},
 		{"fractional reps", strongHeader + "2026-08-24 06:24:50,legs,48m,Squat,1,50.0,7.5,0,0.0,\n", "line 2: Reps:"},
 		{"weight NaN", strongHeader + "2026-08-24 06:24:50,legs,48m,Squat,1,NaN,8.0,0,0.0,\n", "line 2: Weight:"},
 		{"rpe Inf", strongHeader + "2026-08-24 06:24:50,legs,48m,Squat,1,50.0,8.0,0,0.0,Inf\n", "line 2: RPE:"},

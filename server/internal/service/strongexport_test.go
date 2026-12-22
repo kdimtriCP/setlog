@@ -75,7 +75,7 @@ func TestStrongCSVRoundTrip(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, encodeStrongCSV(&out, exportRows()))
 
-	rows, err := decodeStrongCSV(out.Bytes())
+	h, err := decodeStrongCSV(out.Bytes())
 	require.NoError(t, err)
-	require.Equal(t, exportRows(), rows)
+	require.Equal(t, setlog.History{Rows: exportRows()}, h)
 }

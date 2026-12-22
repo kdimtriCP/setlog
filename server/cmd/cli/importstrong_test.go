@@ -154,6 +154,39 @@ func TestImportStrongTwice(t *testing.T) {
 	require.Equal(t, []int64{12}, column[int64](t, db, "SELECT count(*) FROM events"))
 }
 
+func TestImportStrongRestTimer(t *testing.T) {
+	cfg := conf.Data{SQLitePath: filepath.Join(t.TempDir(), "setlog.db")}
+	path := writeCSV(t, `Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+2026-09-01 10:00:00,push,1h,Bench Press,W,40.0,10.0,0,0.0,,,
+2026-09-01 10:00:00,push,1h,Bench Press,Rest Timer,0,0.0,0,60.0,,,
+2026-09-01 10:00:00,push,1h,Bench Press,1,80.0,5.0,0,0.0,,,
+2026-09-01 10:00:00,push,1h,Bench Press,Rest Timer,0,0.0,0,150.0,,,
+2026-09-01 10:00:00,push,1h,Bench Press,2,80.0,5.0,0,0.0,,,
+2026-09-01 10:00:00,push,1h,Bench Press,Rest Timer,0,0.0,0,150.0,,,
+2026-09-01 10:00:00,push,1h,Dip,1,0,12.0,0,0.0,,,
+2026-09-01 10:00:00,push,1h,Dip,Rest Timer,0,0.0,0,45.0,,,
+2026-09-01 10:00:00,push,1h,Plank,1,0,0.0,0,30.0,,,
+`)
+
+	out := runImport(t, cfg, path, "--templates-from-history")
+
+	require.Equal(t, "events: 13 (13 new, 0 skipped)\nworkouts: 1\nsets: 5\ntemplates: 1\nexercises: 3\n"+
+		"Bench Press\tWEIGHT_REPS\nDip\tBODYWEIGHT_REPS\nPlank\tDURATION\n", out)
+	db := openDB(t, cfg)
+	require.Equal(t, []string{"Bench Press 1 40", "Bench Press 2 80", "Bench Press 3 80", "Dip 1 0", "Plank 1 0"},
+		column[string](t, db, `SELECT x.name || ' ' || s.position || ' ' || CAST(s.weight_kg AS INTEGER)
+FROM sets s JOIN workout_exercises we ON we.id = s.workout_exercise_id JOIN exercises x ON x.id = we.exercise_id
+ORDER BY we.position, s.position`))
+	require.Equal(t, []int64{150, 45, 90}, column[int64](t, db, "SELECT default_rest_sec FROM exercises ORDER BY name"))
+	require.Equal(t, []int64{2, 1, 1}, column[int64](t, db, "SELECT target_sets FROM template_items ORDER BY position"))
+	imported := dump(t, db)
+
+	out = runImport(t, cfg, path, "--templates-from-history")
+
+	require.True(t, strings.HasPrefix(out, "events: 13 (0 new, 13 skipped)\n"), out)
+	require.Equal(t, imported, dump(t, db))
+}
+
 func TestImportStrongBadSetOrder(t *testing.T) {
 	cfg := conf.Data{SQLitePath: filepath.Join(t.TempDir(), "setlog.db")}
 	path := writeCSV(t, strings.Replace(twoWorkoutsCSV, ",1,80.0,", ",X,80.0,", 1))

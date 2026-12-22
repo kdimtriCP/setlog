@@ -20,6 +20,8 @@ import (
 	"github.com/kdimtricp/setlog/server/internal/model/setlog"
 )
 
+const strongRestTimer = "Rest Timer"
+
 var strongDuration = regexp.MustCompile(`^(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?$`)
 
 var strongCells = []struct {
@@ -43,6 +45,9 @@ var strongCells = []struct {
 		return err
 	}},
 	{"Set Order", func(row *setlog.HistoryRow, cell string) (err error) {
+		if cell == strongRestTimer {
+			return nil
+		}
 		row.Type, err = parseSetOrder(cell)
 		return err
 	}},
@@ -85,13 +90,14 @@ func (s *StrongImportService) Import(ctx context.Context, in io.Reader, opts set
 		return fmt.Errorf("read strong csv: %w", err)
 	}
 
-	rows, err := decodeStrongCSV(data)
+	h, err := decodeStrongCSV(data)
 	if err != nil {
 		return err
 	}
 
 	sum := sha256.Sum256(data)
-	report, err := s.imp.Import(ctx, setlog.History{SHA256: hex.EncodeToString(sum[:]), Rows: rows}, opts)
+	h.SHA256 = hex.EncodeToString(sum[:])
+	report, err := s.imp.Import(ctx, h, opts)
 	if err != nil {
 		return err
 	}
@@ -99,14 +105,14 @@ func (s *StrongImportService) Import(ctx context.Context, in io.Reader, opts set
 	return writeReport(out, report)
 }
 
-func decodeStrongCSV(data []byte) ([]setlog.HistoryRow, error) {
+func decodeStrongCSV(data []byte) (setlog.History, error) {
 	r := csv.NewReader(bytes.NewReader(data))
 	header, err := r.Read()
 	if errors.Is(err, io.EOF) {
-		return nil, errors.New("strong csv: empty file")
+		return setlog.History{}, errors.New("strong csv: empty file")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("strong csv: %w", err)
+		return setlog.History{}, fmt.Errorf("strong csv: %w", err)
 	}
 
 	columns := map[string]int{}
@@ -117,26 +123,30 @@ func decodeStrongCSV(data []byte) ([]setlog.HistoryRow, error) {
 	}
 	for _, c := range strongCells {
 		if _, ok := columns[c.column]; !ok {
-			return nil, fmt.Errorf("strong csv: no %s column", c.column)
+			return setlog.History{}, fmt.Errorf("strong csv: no %s column", c.column)
 		}
 	}
 
-	var rows []setlog.HistoryRow
+	var h setlog.History
 	for {
 		record, err := r.Read()
 		if errors.Is(err, io.EOF) {
-			return rows, nil
+			return h, nil
 		}
 		if err != nil {
-			return nil, fmt.Errorf("strong csv: %w", err)
+			return setlog.History{}, fmt.Errorf("strong csv: %w", err)
 		}
 
 		row, err := decodeStrongRow(columns, record)
 		if err != nil {
 			line, _ := r.FieldPos(0)
-			return nil, fmt.Errorf("strong csv: line %d: %w", line, err)
+			return setlog.History{}, fmt.Errorf("strong csv: line %d: %w", line, err)
 		}
-		rows = append(rows, row)
+		if record[columns["Set Order"]] == strongRestTimer {
+			h.Rests = append(h.Rests, setlog.HistoryRest{ExerciseName: row.ExerciseName, Sec: row.DurationSec})
+			continue
+		}
+		h.Rows = append(h.Rows, row)
 	}
 }
 

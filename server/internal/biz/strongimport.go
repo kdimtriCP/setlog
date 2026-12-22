@@ -34,7 +34,7 @@ func NewStrongImport(log *EventLog, encode PayloadEncoder) *StrongImport {
 
 func (s *StrongImport) Import(ctx context.Context, h setlog.History, opts setlog.ImportOptions) (setlog.ImportReport, error) {
 	events := slices.Concat(
-		exerciseEvents(h.Rows, opts.Location),
+		exerciseEvents(h.Rows, h.Rests, opts.Location),
 		workoutEvents(h.Rows, opts.Location),
 		workoutExerciseEvents(h.Rows, opts.Location),
 		setEvents(h.Rows, opts.Location),
@@ -107,11 +107,17 @@ func importReport(events []setlog.Event, inserted int) setlog.ImportReport {
 	return r
 }
 
-func exerciseEvents(rows []setlog.HistoryRow, loc *time.Location) []setlog.Event {
+func exerciseEvents(rows []setlog.HistoryRow, rests []setlog.HistoryRest, loc *time.Location) []setlog.Event {
 	var (
 		exercises []setlog.Exercise
 		occurred  []time.Time
 	)
+	restSecs := map[string][]int32{}
+	for _, rest := range rests {
+		if rest.Sec > 0 {
+			restSecs[rest.ExerciseName] = append(restSecs[rest.ExerciseName], rest.Sec)
+		}
+	}
 	index := map[string]int{}
 	for _, row := range rows {
 		id := exerciseID(row.ExerciseName)
@@ -121,7 +127,7 @@ func exerciseEvents(rows []setlog.HistoryRow, loc *time.Location) []setlog.Event
 			index[id] = len(exercises)
 			exercises = append(exercises, setlog.Exercise{
 				ID: id, Name: row.ExerciseName, Kind: inferKind(row),
-				DefaultRestSec: importRestSec, WeightStepKg: importWeightStepKg,
+				DefaultRestSec: cmp.Or(mode(restSecs[row.ExerciseName]), importRestSec), WeightStepKg: importWeightStepKg,
 			})
 			occurred = append(occurred, at)
 			continue
@@ -265,7 +271,7 @@ func templateItems(rows []setlog.HistoryRow, workout setlog.HistoryRow) []setlog
 			ExerciseID: exerciseID(name),
 			Position:   int32(i + 1),
 			TargetSets: int32(len(reps[name])),
-			TargetReps: repsMode(reps[name]),
+			TargetReps: mode(reps[name]),
 		})
 	}
 
@@ -279,16 +285,16 @@ func laterWorkout(row, than setlog.HistoryRow, loc *time.Location) bool {
 	) > 0
 }
 
-func repsMode(reps []int32) int32 {
+func mode(values []int32) int32 {
 	counts := map[int32]int{}
-	for _, r := range reps {
-		counts[r]++
+	for _, v := range values {
+		counts[v]++
 	}
 
 	var best int32
-	for r, n := range counts {
-		if n > counts[best] || n == counts[best] && r > best {
-			best = r
+	for v, n := range counts {
+		if n > counts[best] || n == counts[best] && v > best {
+			best = v
 		}
 	}
 
