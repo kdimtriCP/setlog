@@ -150,6 +150,74 @@ final class SyncEngineTests: Sendable {
         #expect(try loggedEvents() == 5)
     }
 
+    private func waitUntil(_ condition: () async -> Bool) async throws {
+        while await !condition() {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func canceledPullStopsAtLastGoodPage() async throws {
+        let fake = FakeServer(log: Self.events(700))
+        await fake.hangPull(2)
+        let engine = engine(fake)
+        let run = Task { try await engine.sync(server) }
+        try await waitUntil { await fake.pulls.count == 2 }
+
+        let elapsed = await ContinuousClock().measure {
+            run.cancel()
+            _ = await run.result
+        }
+        #expect(elapsed < .seconds(2))
+        await #expect(throws: (any Error).self) { try await run.value }
+        #expect(try store.cursor() == 500)
+        #expect(try store.syncStatus().lastSuccess == nil)
+
+        try await engine.sync(server)
+        #expect(await fake.pulls.map(\.afterServerSeq) == [0, 500, 500])
+        #expect(try loggedEvents() == 700)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func canceledPushKeepsOutbox() async throws {
+        let fake = FakeServer()
+        await fake.hangPush(1)
+        try record(3)
+        let engine = engine(fake)
+        let run = Task { try await engine.sync(server) }
+        try await waitUntil { await fake.pushes.count == 1 }
+
+        let elapsed = await ContinuousClock().measure {
+            run.cancel()
+            _ = await run.result
+        }
+        #expect(elapsed < .seconds(2))
+        #expect(try store.syncStatus().outboxCount == 3)
+        #expect(await fake.pulls.isEmpty)
+
+        try await engine.sync(server)
+        #expect(await fake.log.count == 3)
+        #expect(try store.syncStatus().outboxCount == 0)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func canceledWaitingRunLeavesRunningOneAlone() async throws {
+        let fake = FakeServer(log: Self.events(5))
+        let engine = engine(fake)
+        let gate = AsyncStream<Void>.makeStream()
+        await fake.onNextPull { gate.continuation.yield() }
+
+        let first = Task { try await engine.sync(server) }
+        for await _ in gate.stream {
+            break
+        }
+        let second = Task { try await engine.sync(server) }
+        second.cancel()
+
+        try await first.value
+        _ = await second.result
+        #expect(await fake.pulls.count == 1)
+        #expect(try loggedEvents() == 5)
+        #expect(try store.syncStatus().lastSuccess != nil)
+    }
+
     @Test func anotherServerIsPulledFromStart() async throws {
         let first = FakeServer(log: Self.events(5, prefix: "a"))
         let second = FakeServer(log: Self.events(3, prefix: "b"))
