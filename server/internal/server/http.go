@@ -15,7 +15,7 @@ import (
 )
 
 func NewHTTP(
-	c conf.Server, auth middleware.Middleware, sync *service.SyncService, logger *slog.Logger,
+	c conf.Server, auth middleware.Middleware, sync *service.SyncService, stats *service.StatsService, logger *slog.Logger,
 ) *khttp.Server {
 	srv := khttp.NewServer(
 		khttp.Address(c.HTTPAddr),
@@ -37,6 +37,13 @@ func NewHTTP(
 
 	srv.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
+	})
+	srv.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if err := stats.WriteJSON(r.Context(), w); err != nil {
+			logger.ErrorContext(r.Context(), "stats", "err", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
 	})
 	setlogv1.RegisterSyncServiceHTTPServer(srv, sync)
 	return srv

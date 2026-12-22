@@ -31,6 +31,8 @@ func main() {
 		err = importStrong(context.Background(), cfg.Data, os.Args[2:], os.Stdout)
 	case "verify":
 		err = verify(context.Background(), cfg.Data, os.Args[2:], os.Stdout)
+	case "stats":
+		err = stats(context.Background(), cfg.Data, os.Args[2:], os.Stdout)
 	case "export-csv":
 		err = exportCSV(context.Background(), cfg.Data, os.Args[2:], os.Stdout)
 	case "merge-exercise":
@@ -49,7 +51,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: cli <migrate|rebuild-projections|import-strong <csv> [--tz zone] [--templates-from-history]|verify [--tz zone]|export-csv [--tz zone]|merge-exercise <from-id> <into-id>>")
+	fmt.Fprintln(os.Stderr, "usage: cli <migrate|rebuild-projections|import-strong <csv> [--tz zone] [--templates-from-history]|verify [--tz zone]|stats|export-csv [--tz zone]|merge-exercise <from-id> <into-id>>")
 	os.Exit(2)
 }
 

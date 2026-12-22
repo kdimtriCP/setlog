@@ -59,6 +59,7 @@ func serve(t *testing.T, db *sql.DB, c conf.Server) string {
 	sync := service.NewSyncService(biz.NewSync(
 		biz.NewEventLog(data.NewEventStore(db), service.DecodePayload),
 		data.NewCursorStore(db),
+		data.NewSyncStatsStore(db),
 	))
 	c.GRPCAddr = "127.0.0.1:0"
 	c.RequestTimeout = 5 * time.Second

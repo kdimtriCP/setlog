@@ -38,9 +38,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	statsStore := data.NewSyncStatsStore(db)
 	syncSvc := service.NewSyncService(biz.NewSync(
 		biz.NewEventLog(data.NewEventStore(db), service.DecodePayload),
 		data.NewCursorStore(db),
+		statsStore,
 	))
 
 	grpcSrv, err := server.NewGRPC(cfg.Server, auth, syncSvc, logger)
@@ -48,7 +50,7 @@ func main() {
 		slog.Error("grpc server", "err", err)
 		os.Exit(1)
 	}
-	httpSrv := server.NewHTTP(cfg.Server, auth, syncSvc, logger)
+	httpSrv := server.NewHTTP(cfg.Server, auth, syncSvc, service.NewStatsService(statsStore), logger)
 
 	app := kratos.New(
 		kratos.Name(cfg.Name),

@@ -28,7 +28,7 @@ func (f *fakeCursors) RecordCursor(_ context.Context, deviceID string, seq int64
 }
 
 func newSync(store *fakeStore, cursors *fakeCursors) *Sync {
-	return NewSync(NewEventLog(store, nil), cursors)
+	return NewSync(NewEventLog(store, nil), cursors, &fakeSyncStats{})
 }
 
 func TestPullRecordsCursor(t *testing.T) {
