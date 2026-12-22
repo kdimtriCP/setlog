@@ -17,9 +17,15 @@ type HistoryRow struct {
 	RPE          float64
 }
 
+type HistoryRest struct {
+	ExerciseName string
+	Sec          int32
+}
+
 type History struct {
 	SHA256 string
 	Rows   []HistoryRow
+	Rests  []HistoryRest
 }
 
 type ImportOptions struct {

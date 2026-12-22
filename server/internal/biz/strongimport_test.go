@@ -191,6 +191,52 @@ func TestImportMapsHistory(t *testing.T) {
 	}, mappedOf(store.appends[0]))
 }
 
+func TestImportDefaultRest(t *testing.T) {
+	rests := func(exercise string, secs ...int32) []setlog.HistoryRest {
+		var out []setlog.HistoryRest
+		for _, sec := range secs {
+			out = append(out, setlog.HistoryRest{ExerciseName: exercise, Sec: sec})
+		}
+
+		return out
+	}
+	cases := []struct {
+		name  string
+		rests []setlog.HistoryRest
+		want  int32
+	}{
+		{"no timers", nil, 90},
+		{"most frequent", rests("Squat", 180, 60, 120, 60), 60},
+		{"tie goes to the longer rest", rests("Squat", 120, 60, 60, 120), 120},
+		{"zeros do not count", rests("Squat", 0, 0, 45), 45},
+		{"only zeros", rests("Squat", 0, 0), 90},
+		{"timers of an exercise without sets", rests("Bench Press", 60), 90},
+	}
+	opts := setlog.ImportOptions{Location: time.UTC, TemplatesFromHistory: true}
+	plain := &fakeStore{}
+	_, err := newImport(plain).Import(context.Background(), mixedHistory(), opts)
+	require.NoError(t, err)
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{}
+			h := mixedHistory()
+			h.Rests = tc.rests
+
+			_, err := newImport(store).Import(context.Background(), h, opts)
+
+			require.NoError(t, err)
+			want := mappedOf(plain.appends[0])
+			squat, ok := want[0].Entity.(setlog.Exercise)
+			require.True(t, ok)
+			require.Equal(t, "Squat", squat.Name)
+			squat.DefaultRestSec = tc.want
+			want[0].Entity = squat
+			require.Equal(t, want, mappedOf(store.appends[0]))
+		})
+	}
+}
+
 func TestInferKind(t *testing.T) {
 	cases := []struct {
 		name string
@@ -391,7 +437,7 @@ func TestImportRejectsBeforeWriting(t *testing.T) {
 	require.ErrorContains(t, err, "occurred_at outside int64 nanosecond range")
 	require.Empty(t, store.appends)
 
-	ordered := slices.Concat(exerciseEvents(h.Rows, time.UTC), workoutEvents(h.Rows, time.UTC))
+	ordered := slices.Concat(exerciseEvents(h.Rows, h.Rests, time.UTC), workoutEvents(h.Rows, time.UTC))
 	first := slices.IndexFunc(ordered, func(e setlog.Event) bool { return e.OccurredAt.Year() == 2300 })
 	require.Equal(t, 2, first/maxAppendBatch)
 }
