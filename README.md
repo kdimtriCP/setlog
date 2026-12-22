@@ -1,19 +1,19 @@
 # setlog
 
-A strength training log for one person who trains without a phone. Sets are logged on Apple Watch, the iPhone app edits the exercise catalog, templates and history, and a small Go server keeps the whole log. It replaces Strong for my own use; there is no multi-user mode and no public endpoint.
+A strength training log for one person. Workouts are logged in the iPhone app, which keeps a full replica of the log and works offline; a small Go server keeps the whole log. It replaces Strong for my own use; there is no multi-user mode and no public endpoint.
 
 ## How it works
 
 Every change is an `Event`: a full snapshot of one entity (exercise, template, workout, workout exercise, set) with `UPSERT` or `DELETE`. The log is append-only and every node reads the same events.
 
 ```
-watchOS ──events (WatchConnectivity)──▶ iOS ──Push/Pull (gRPC, TLS)──▶ Go server
-        ◀──────── snapshot ────────────     ◀───────────────────────
+iOS ──Push/Pull (gRPC, TLS, tailnet)──▶ Go server
+    ◀──────────────────────────────────
 ```
 
-- **Watch** logs a workout standalone. It writes events into a local outbox and reads a compact snapshot: exercises, templates and the last sets per exercise. It is not a replica.
-- **iPhone** holds a full replica, relays watch events to the server without rewriting their authorship and builds the snapshot for the watch.
+- **iPhone** records workouts, edits the exercise catalog, templates and history, and holds a full replica. Every action is an event in a local outbox; nothing waits for the network. Sync runs on launch, on a button and in the background.
 - **Server** stores the log in SQLite, assigns `server_seq` and builds projections. It is reachable only inside a Tailscale tailnet, with a `tailscale cert` certificate and a static bearer token.
+- **Watch** was the first client: it logged a workout standalone and read a compact snapshot from the phone. That code is in the repo but on hold, and it has not run on a device.
 
 Conflicts on one entity resolve by the larger `occurred_at`, then the larger `event_id`. The rule is the same on every node, and `rebuild-projections` gives the same state from the log alone. Deletes are tombstones; cascades are explicit `DELETE` events.
 
@@ -22,16 +22,15 @@ Why it is built this way, and where the conflict rule loses data: [docs/decision
 ## Status
 
 - Server: event store, projections, `SyncService` Push/Pull over gRPC with TLS, Strong CSV import, `verify`, `export-csv`, `merge-exercise`, sync counters on a localhost `/stats`. Deployed, with a disposable staging instance for client tests.
-- Watch: local store, outbox, workout screens (start, workout, set entry, finish), survives an app restart. Rest timer and HealthKit wait for a device build.
-- iPhone: full replica that applies events by the same conflict rule as the server (checked against vectors generated from the Go code), sync engine, exercises, templates, history and settings screens.
-- Watch ↔ iPhone relay over WatchConnectivity is merged but not yet checked on devices: the simulator does not deliver `transferUserInfo` and `transferFile`.
+- iPhone: workout logging (templates, set entry with the previous result, rest timer with a notification, survives an app restart), exercises, templates, history with edits, settings and sync. The replica applies events by the same conflict rule as the server and is checked against vectors generated from the Go code. Tested in the simulator against the staging server; not yet run on a device.
+- Watch: on hold, see above.
 
 ## Layout
 
 ```
 proto/setlog/v1/   the contract, buf module at the repo root
 server/            Go module, Kratos v3: cmd/api, cmd/cli, internal/{biz,data,service,server}
-apple/             setlog.xcodeproj: iOS target `setlog`, watchOS target `setlog Watch App`
+apple/             setlog.xcodeproj: iOS target `setlog`, watchOS target `setlog Watch App` (on hold)
 apple/WTCore/      Swift package shared by both targets: generated proto, GRDB stores
 ```
 
