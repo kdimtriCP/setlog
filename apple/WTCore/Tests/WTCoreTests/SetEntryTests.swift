@@ -147,4 +147,16 @@ struct SetEntryTests {
             #expect(entry.setting(field, text: entry.text(field)) == entry)
         }
     }
+
+    @Test func addingStepsEachFieldAndStopsAtZero() {
+        let entry = SetEntry(prefill: Self.set("s", exercise: "we", position: 1, weightKg: 53))
+        #expect(entry.adding(1, to: .weight, weightStep: 2.5).weightKg == 55.5)
+        #expect(entry.adding(-1, to: .weight, weightStep: 0).weightKg == 50.5)
+        #expect(entry.adding(-100, to: .weight, weightStep: 2.5).weightKg == 0)
+        #expect(entry.adding(1, to: .reps, weightStep: 2.5).reps == 6)
+        #expect(entry.adding(-10, to: .reps, weightStep: 2.5).reps == 0)
+        #expect(entry.adding(1, to: .duration, weightStep: 2.5).durationSec == 35)
+        #expect(entry.adding(-1, to: .distance, weightStep: 2.5).distanceM == 450)
+        #expect(entry.adding(1, to: .reps, weightStep: 2.5).weightKg == 53)
+    }
 }
