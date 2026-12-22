@@ -17,6 +17,8 @@ watchOS ──events (WatchConnectivity)──▶ iOS ──Push/Pull (gRPC, TLS
 
 Conflicts on one entity resolve by the larger `occurred_at`, then the larger `event_id`. The rule is the same on every node, and `rebuild-projections` gives the same state from the log alone. Deletes are tombstones; cascades are explicit `DELETE` events.
 
+Why it is built this way, and where the conflict rule loses data: [docs/decisions.md](docs/decisions.md).
+
 ## Status
 
 - Server: event store, projections, `SyncService` Push/Pull over gRPC with TLS, Strong CSV import, `verify`, `export-csv`, `merge-exercise`, sync counters on a localhost `/stats`. Deployed, with a disposable staging instance for client tests.
