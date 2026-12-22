@@ -26,10 +26,15 @@ public actor SyncEngine {
         let previous = last
         let run = Task {
             _ = await previous?.result
+            try Task.checkCancellation()
             try await self.run(server)
         }
         last = run
-        try await run.value
+        try await withTaskCancellationHandler {
+            try await run.value
+        } onCancel: {
+            run.cancel()
+        }
     }
 
     public static func describe(_ error: any Error) -> String {

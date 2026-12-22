@@ -18,6 +18,7 @@ actor FakeServer: Setlog_V1_SyncServiceClientInterface {
     private var pushFailures: [Int: Failure] = [:]
     private var pullFailures: [Int: Failure] = [:]
     private var onPull: (@Sendable () throws -> Void)?
+    private var hung: (push: Int?, pull: Int?) = (nil, nil)
 
     init(log: [Setlog_V1_Event] = []) {
         self.log = Self.appended(log, to: [])
@@ -31,6 +32,14 @@ actor FakeServer: Setlog_V1_SyncServiceClientInterface {
         pullFailures[number] = failure
     }
 
+    func hangPush(_ number: Int) {
+        hung.push = number
+    }
+
+    func hangPull(_ number: Int) {
+        hung.pull = number
+    }
+
     func onNextPull(_ action: @escaping @Sendable () throws -> Void) {
         onPull = action
     }
@@ -42,6 +51,9 @@ actor FakeServer: Setlog_V1_SyncServiceClientInterface {
         await enter(headers)
         defer { inFlight -= 1 }
         pushes.append(request)
+        if hung.push == pushes.count {
+            return await Self.canceled()
+        }
         let failure = pushFailures[pushes.count]
         if failure == .beforeHandling {
             return Self.dropped()
@@ -60,6 +72,9 @@ actor FakeServer: Setlog_V1_SyncServiceClientInterface {
         await enter(headers)
         defer { inFlight -= 1 }
         pulls.append(request)
+        if hung.pull == pulls.count {
+            return await Self.canceled()
+        }
         try? onPull?()
         onPull = nil
         if pullFailures[pulls.count] != nil {
@@ -89,6 +104,11 @@ actor FakeServer: Setlog_V1_SyncServiceClientInterface {
             log.append(event)
         }
         return log
+    }
+
+    private static func canceled<Output>() async -> ResponseMessage<Output> {
+        try? await Task.sleep(for: .seconds(5))
+        return ResponseMessage(code: .canceled, result: .failure(ConnectError(code: .canceled, message: "canceled")))
     }
 
     private static func dropped<Output>() -> ResponseMessage<Output> {

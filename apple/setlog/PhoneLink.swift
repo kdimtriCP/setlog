@@ -16,7 +16,7 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
     private let store: PhoneStore
     private let directory: URL
     private let queue = DispatchQueue(label: "com.kdimtri.setlog.link")
-    private var onEvents: @MainActor @Sendable () -> Void = {}
+    private var onEvents: @MainActor @Sendable () async -> Void = {}
     private var onState: @MainActor @Sendable (WatchState) -> Void = { _ in }
 
     init(store: PhoneStore, directory: URL) {
@@ -25,7 +25,7 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
     }
 
     func activate(
-        onEvents: @escaping @MainActor @Sendable () -> Void,
+        onEvents: @escaping @MainActor @Sendable () async -> Void,
         onState: @escaping @MainActor @Sendable (WatchState) -> Void
     ) {
         self.onEvents = onEvents
@@ -65,6 +65,12 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
         }
     }
 
+    func snapshotQueued() async {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume() }
+        }
+    }
+
     func session(_: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         Self.log.notice("activation \(state.rawValue), error \(String(describing: error), privacy: .public)")
         sendSnapshot(force: true)
@@ -90,7 +96,7 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
             return
         }
         sendSnapshot(force: false)
-        Task { @MainActor in onEvents() }
+        DispatchQueue.main.sync { BackgroundTime.run(onEvents) }
     }
 
     func session(_: WCSession, didFinish transfer: WCSessionFileTransfer, error: (any Error)?) {

@@ -10,7 +10,14 @@ import WTCore
 
 @main
 struct setlogApp: App {
-    @State private var opened = Result { try Models.open() }
+    @Environment(\.scenePhase) private var scenePhase
+    private let opened = Result { try Models.open() }
+
+    init() {
+        if let models = try? opened.get() {
+            BackgroundRefresh.register(models.refresh)
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -33,14 +40,15 @@ struct setlogApp: App {
                 .environment(models.sync)
                 .environment(models.console)
                 .environment(models.watch)
-                .task {
-                    await models.sync.sync()
-                    models.console.reload()
-                }
             case let .failure(error):
                 ScrollView {
                     Text("База не открылась: \(String(describing: error))")
                 }
+            }
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active, let models = try? opened.get() {
+                BackgroundTime.run(models.refresh)
             }
         }
     }
@@ -69,13 +77,15 @@ private struct Models {
         link.activate(
             onEvents: {
                 models.console.reload()
-                Task {
-                    await models.sync.sync()
-                    models.console.reload()
-                }
+                await models.refresh()
             },
             onState: { models.watch.update($0) }
         )
         return models
+    }
+
+    func refresh() async {
+        await sync.sync()
+        console.reload()
     }
 }

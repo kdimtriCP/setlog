@@ -1,5 +1,6 @@
 import Connect
 import ConnectNIO
+import Dispatch
 import WTConnect
 import WTProto
 
@@ -16,8 +17,7 @@ final class GRPCSyncClient: Setlog_V1_SyncServiceClientInterface {
     }
 
     deinit {
-        Task { [http] in
-            try? await Task.sleep(for: .seconds(1))
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { [http] in
             withExtendedLifetime(http) {}
         }
     }
