@@ -1,4 +1,5 @@
 import Foundation
+import WTProto
 
 public enum SetField: Sendable, CaseIterable {
     case weight
@@ -80,5 +81,65 @@ public struct SetEntry: Sendable, Equatable {
             distanceM: fields.contains(.distance) ? distanceM : 0,
             rpe: rpe
         )
+    }
+
+    public func text(_ field: SetField) -> String {
+        switch field {
+        case .weight: Self.format(weightKg)
+        case .reps: "\(reps)"
+        case .duration: "\(durationSec)"
+        case .distance: Self.format(distanceM)
+        }
+    }
+
+    public func setting(_ field: SetField, text: String) -> SetEntry? {
+        guard let value = Self.number(text) else {
+            return nil
+        }
+        var entry = self
+        switch field {
+        case .weight: entry.weightKg = value
+        case .distance: entry.distanceM = value
+        case .reps, .duration:
+            guard value == value.rounded(), value <= Double(Int32.max) else {
+                return nil
+            }
+            if field == .reps {
+                entry.reps = Int(value)
+            } else {
+                entry.durationSec = Int(value)
+            }
+        }
+        return entry
+    }
+
+    public static func number(_ text: String) -> Double? {
+        let text = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(text), value.isFinite, value >= 0 else {
+            return nil
+        }
+        return value
+    }
+
+    public static func format(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0 ... 3)).grouping(.never))
+    }
+
+    func write(to set: inout Setlog_V1_Set, kind: ExerciseKind) {
+        let fields = Self.fields(for: kind)
+        set.type = Setlog_V1_SetType(rawValue: type.rawValue)!
+        set.rpe = rpe
+        if fields.contains(.weight) {
+            set.weightKg = weightKg
+        }
+        if fields.contains(.reps) {
+            set.reps = Int32(reps)
+        }
+        if fields.contains(.duration) {
+            set.durationSec = Int32(durationSec)
+        }
+        if fields.contains(.distance) {
+            set.distanceM = distanceM
+        }
     }
 }

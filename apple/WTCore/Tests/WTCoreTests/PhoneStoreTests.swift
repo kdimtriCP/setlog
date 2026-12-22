@@ -78,4 +78,40 @@ struct PhoneStoreTests {
         #expect(try watch.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [80, 82.5])
         #expect(try watch.lastSets(exerciseID: "old") == nil)
     }
+
+    @Test func archiveHidesFromSnapshotAndUnarchiveReturns() throws {
+        let store = try database.openPhone()
+        var exercise = try Exercise(Fixtures.exercise("bench"))
+        try store.saveExercise(exercise)
+        let template = Template(Fixtures.template("t", exerciseIDs: ["bench"]))
+        try store.saveTemplate(template)
+
+        exercise.archived = true
+        try store.saveExercise(exercise)
+        var archivedTemplate = template
+        archivedTemplate.archived = true
+        try store.saveTemplate(archivedTemplate)
+        var snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: store.snapshot())
+        #expect(snapshot.exercises.isEmpty)
+        #expect(snapshot.templates.isEmpty)
+        #expect(try store.exercises().map(\.archived) == [true])
+
+        exercise.archived = false
+        try store.saveExercise(exercise)
+        try store.saveTemplate(template)
+        snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: store.snapshot())
+        #expect(snapshot.exercises.map(\.id) == ["bench"])
+        #expect(snapshot.templates.map(\.id) == ["t"])
+        #expect(try store.outboxEvents().count == 6)
+    }
+
+    @Test func savedExerciseRoundTrips() throws {
+        let store = try database.openPhone()
+        let exercise = Exercise(
+            id: "x", name: "Жим", kind: .duration, defaultRestSec: 120,
+            weightStepKg: 1.25, notes: "узкий хват", archived: false
+        )
+        try store.saveExercise(exercise)
+        #expect(try store.exercises() == [exercise])
+    }
 }

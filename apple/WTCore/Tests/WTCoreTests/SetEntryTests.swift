@@ -125,4 +125,26 @@ struct SetEntryTests {
         #expect(previous == current.sets.first)
         #expect(SetEntry(prefill: previous).weightKg == 60)
     }
+
+    @Test func textFieldsParseBothSeparators() throws {
+        var entry = SetEntry(prefill: nil)
+        entry = try #require(entry.setting(.weight, text: "42,5"))
+        #expect(entry.weightKg == 42.5)
+        entry = try #require(entry.setting(.weight, text: " 43.75 "))
+        #expect(entry.weightKg == 43.75)
+        entry = try #require(entry.setting(.reps, text: "10"))
+        #expect(entry.reps == 10)
+        entry = try #require(entry.setting(.duration, text: "90"))
+        #expect(entry.durationSec == 90)
+        entry = try #require(entry.setting(.distance, text: "1500"))
+        #expect(entry.distanceM == 1500)
+        #expect(entry.setting(.reps, text: "8.5") == nil)
+        #expect(entry.setting(.weight, text: "") == nil)
+        #expect(entry.setting(.weight, text: "-5") == nil)
+        #expect(entry.setting(.weight, text: "abc") == nil)
+        #expect(entry.setting(.reps, text: "1e12") == nil)
+        for field in SetField.allCases {
+            #expect(entry.setting(field, text: entry.text(field)) == entry)
+        }
+    }
 }

@@ -13,32 +13,76 @@ public enum ExerciseKind: Int, Sendable, CaseIterable {
 
 extension ExerciseKind: DatabaseValueConvertible {}
 
-public struct Exercise: Sendable, Equatable {
-    public let id: String
-    public let name: String
-    public let kind: ExerciseKind
-    public let defaultRestSec: Int
-    public let weightStepKg: Double
-    public let notes: String
-    public let archived: Bool
+public struct Exercise: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var kind: ExerciseKind
+    public var defaultRestSec: Int
+    public var weightStepKg: Double
+    public var notes: String
+    public var archived: Bool
+
+    public init(
+        id: String,
+        name: String,
+        kind: ExerciseKind,
+        defaultRestSec: Int,
+        weightStepKg: Double,
+        notes: String,
+        archived: Bool
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.defaultRestSec = defaultRestSec
+        self.weightStepKg = weightStepKg
+        self.notes = notes
+        self.archived = archived
+    }
 }
 
 public struct TemplateItem: Sendable, Equatable {
-    public let exerciseID: String
-    public let position: Int
-    public let targetSets: Int
-    public let targetReps: Int
-    public let restSec: Int
-    public let supersetGroup: Int
-    public let notes: String
+    public var exerciseID: String
+    public var position: Int
+    public var targetSets: Int
+    public var targetReps: Int
+    public var restSec: Int
+    public var supersetGroup: Int
+    public var notes: String
+
+    public init(
+        exerciseID: String,
+        position: Int,
+        targetSets: Int,
+        targetReps: Int,
+        restSec: Int,
+        supersetGroup: Int,
+        notes: String
+    ) {
+        self.exerciseID = exerciseID
+        self.position = position
+        self.targetSets = targetSets
+        self.targetReps = targetReps
+        self.restSec = restSec
+        self.supersetGroup = supersetGroup
+        self.notes = notes
+    }
 }
 
-public struct Template: Sendable, Equatable {
-    public let id: String
-    public let name: String
-    public let position: Int
-    public let items: [TemplateItem]
-    public let archived: Bool
+public struct Template: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var name: String
+    public var position: Int
+    public var items: [TemplateItem]
+    public var archived: Bool
+
+    public init(id: String, name: String, position: Int, items: [TemplateItem], archived: Bool) {
+        self.id = id
+        self.name = name
+        self.position = position
+        self.items = items
+        self.archived = archived
+    }
 }
 
 extension Exercise {
