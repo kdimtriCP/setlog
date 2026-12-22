@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5DD3951030503A41009DF146 /* setlog Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5DD3950F30503A41009DF146 /* setlog Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5DC0FF0130504000000000B1 /* WTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A1 /* WTCore */; };
 		5DC0FF0130504000000000B2 /* WTSync in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A2 /* WTSync */; };
 		5DC0FF0130504000000000B3 /* WTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A3 /* WTCore */; };
+		5DD3951030503A41009DF146 /* setlog Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5DD3950F30503A41009DF146 /* setlog Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */

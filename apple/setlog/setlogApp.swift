@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UserNotifications
 import WTCore
 
 @main
@@ -17,6 +18,7 @@ struct setlogApp: App {
         if let models = try? opened.get() {
             BackgroundRefresh.register(models.refresh)
         }
+        UNUserNotificationCenter.current().delegate = RestNotification.presenter
     }
 
     var body: some Scene {
@@ -24,6 +26,9 @@ struct setlogApp: App {
             switch opened {
             case let .success(models):
                 TabView {
+                    Tab("Тренировка", systemImage: "figure.strengthtraining.traditional") {
+                        NavigationStack { WorkoutTab() }
+                    }
                     Tab("Упражнения", systemImage: "dumbbell") {
                         NavigationStack { ExercisesView() }
                     }
@@ -40,6 +45,7 @@ struct setlogApp: App {
                 .environment(models.sync)
                 .environment(models.console)
                 .environment(models.watch)
+                .environment(models.workout)
             case let .failure(error):
                 ScrollView {
                     Text("База не открылась: \(String(describing: error))")
@@ -59,6 +65,7 @@ private struct Models {
     let sync: SyncModel
     let console: ConsoleModel
     let watch: WatchModel
+    let workout: WorkoutModel
 
     static func open() throws -> Models {
         let directory = try FileManager.default.url(
@@ -72,7 +79,8 @@ private struct Models {
         let models = Models(
             sync: SyncModel(store: store, link: link),
             console: ConsoleModel(store: store, link: link),
-            watch: WatchModel(link: link)
+            watch: WatchModel(link: link),
+            workout: WorkoutModel(store: store)
         )
         link.activate(
             onEvents: {
@@ -87,5 +95,6 @@ private struct Models {
     func refresh() async {
         await sync.sync()
         console.reload()
+        workout.reload()
     }
 }
