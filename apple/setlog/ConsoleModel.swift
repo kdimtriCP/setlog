@@ -11,9 +11,11 @@ final class ConsoleModel {
     private(set) var workout: WorkoutDetail?
     var error: String?
     private let store: PhoneStore
+    private let link: PhoneLink
 
-    init(store: PhoneStore) {
+    init(store: PhoneStore, link: PhoneLink) {
         self.store = store
+        self.link = link
         reload()
     }
 
@@ -102,6 +104,7 @@ final class ConsoleModel {
         do {
             try body()
             error = nil
+            link.sendSnapshot(force: false)
         } catch {
             self.error = String(describing: error)
         }

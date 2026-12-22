@@ -13,19 +13,25 @@ final class SyncModel {
     var token = ""
     private(set) var server: SyncServer?
     private(set) var status: SyncStatus?
-    private(set) var isSyncing = false
+    private var running = 0
     private(set) var error: String?
     private let store: PhoneStore
     private let engine: SyncEngine
+    private let link: PhoneLink
 
-    init(store: PhoneStore) {
+    init(store: PhoneStore, link: PhoneLink) {
         self.store = store
+        self.link = link
         engine = SyncEngine(store: store)
         deviceID = store.deviceID
         address = UserDefaults.standard.string(forKey: Self.addressKey) ?? ""
         perform { token = try Keychain.token() ?? "" }
         server = SyncServer(address: address, token: token)
         refresh()
+    }
+
+    var isSyncing: Bool {
+        running > 0
     }
 
     var canSave: Bool {
@@ -47,11 +53,12 @@ final class SyncModel {
     }
 
     func sync() async {
-        guard let server, !isSyncing else {
+        guard let server else {
+            refresh()
             return
         }
-        isSyncing = true
-        defer { isSyncing = false }
+        running += 1
+        defer { running -= 1 }
         do {
             try await engine.sync(server)
             error = nil
@@ -59,6 +66,7 @@ final class SyncModel {
             self.error = SyncEngine.describe(error)
         }
         refresh()
+        link.sendSnapshot(force: false)
     }
 
     func refresh() {

@@ -1,0 +1,140 @@
+import Foundation
+import os
+import WatchConnectivity
+import WTCore
+
+nonisolated enum WatchState: Sendable, Equatable {
+    case unavailable
+    case sending
+    case delivered
+    case failed(String)
+}
+
+final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Sendable {
+    private static let log = Logger(subsystem: "com.kdimtri.setlog", category: "link")
+
+    private let store: PhoneStore
+    private let directory: URL
+    private let queue = DispatchQueue(label: "com.kdimtri.setlog.link")
+    private var onEvents: @MainActor @Sendable () -> Void = {}
+    private var onState: @MainActor @Sendable (WatchState) -> Void = { _ in }
+
+    init(store: PhoneStore, directory: URL) {
+        self.store = store
+        self.directory = directory
+    }
+
+    func activate(
+        onEvents: @escaping @MainActor @Sendable () -> Void,
+        onState: @escaping @MainActor @Sendable (WatchState) -> Void
+    ) {
+        self.onEvents = onEvents
+        self.onState = onState
+        guard WCSession.isSupported() else {
+            return
+        }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    func sendSnapshot(force: Bool) {
+        queue.async { [self] in
+            guard WCSession.isSupported() else {
+                return
+            }
+            let session = WCSession.default
+            guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
+                report(.unavailable)
+                return
+            }
+            do {
+                guard let (version, file) = try store.nextSnapshot(force: force) else {
+                    return
+                }
+                do {
+                    try transfer(file, version: version, over: session)
+                } catch {
+                    try store.snapshotFailed(version: version)
+                    throw error
+                }
+                Self.log.notice("snapshot \(version) queued: \(file.data.count) bytes")
+                report(.sending)
+            } catch {
+                report(error)
+            }
+        }
+    }
+
+    func session(_: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
+        Self.log.notice("activation \(state.rawValue), error \(String(describing: error), privacy: .public)")
+        sendSnapshot(force: true)
+    }
+
+    func sessionDidBecomeInactive(_: WCSession) {}
+
+    func sessionDidDeactivate(_ session: WCSession) {
+        session.activate()
+    }
+
+    func sessionWatchStateDidChange(_: WCSession) {
+        sendSnapshot(force: true)
+    }
+
+    func session(_: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        do {
+            let batch = try EventBatch(userInfo: userInfo)
+            try store.applyRelayed(batch.events)
+            Self.log.notice("batch received: \(batch.events.count) events from \(batch.deviceID, privacy: .public)")
+        } catch {
+            report(error)
+            return
+        }
+        sendSnapshot(force: false)
+        Task { @MainActor in onEvents() }
+    }
+
+    func session(_: WCSession, didFinish transfer: WCSessionFileTransfer, error: (any Error)?) {
+        let version = Int64(transfer.file.fileURL.deletingPathExtension().lastPathComponent) ?? 0
+        queue.async { [self] in
+            Self.log.notice("snapshot \(version) finished, error \(String(describing: error), privacy: .public)")
+            do {
+                if error != nil {
+                    try store.snapshotFailed(version: version)
+                }
+            } catch {
+                report(error)
+                return
+            }
+            guard WCSession.default.outstandingFileTransfers.isEmpty else {
+                return
+            }
+            if let error {
+                report(error)
+            } else {
+                report(.delivered)
+            }
+        }
+    }
+
+    private func transfer(_ file: SnapshotFile, version: Int64, over session: WCSession) throws {
+        for outstanding in session.outstandingFileTransfers {
+            outstanding.cancel()
+        }
+        try? FileManager.default.removeItem(at: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appending(path: "\(version).pb")
+        try file.data.write(to: url)
+        try session.updateApplicationContext(["version": version])
+        session.transferFile(url, metadata: file.metadata)
+    }
+
+    private func report(_ error: any Error) {
+        let text = String(describing: error)
+        Self.log.error("\(text, privacy: .public)")
+        report(.failed(text))
+    }
+
+    private func report(_ state: WatchState) {
+        Task { @MainActor in onState(state) }
+    }
+}

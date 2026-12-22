@@ -25,6 +25,10 @@ enum PhoneDatabase {
         migrator.registerMigration("v2") { db in
             try SyncState.addServerAndSuccess(in: db)
         }
+        migrator.registerMigration("v3") { db in
+            try EventLog.createDeviceSeqs(in: db)
+            try Snapshot.createTable(in: db)
+        }
         return migrator
     }
 }

@@ -11,6 +11,7 @@ final class WorkoutModel {
     private(set) var templates: [Template] = []
     private(set) var template: Template?
     var error: String?
+    @ObservationIgnored private var link: WatchLink?
 
     static func open() throws -> WorkoutModel {
         let directory = try FileManager.default.url(
@@ -25,6 +26,13 @@ final class WorkoutModel {
     init(store: WatchStore) {
         self.store = store
         reload()
+        let link = WatchLink(
+            store: store,
+            onSnapshot: { [weak self] in self?.reload() },
+            onError: { [weak self] in self?.error = $0 }
+        )
+        self.link = link
+        link.activate()
     }
 
     var progress: [ExerciseProgress] {
@@ -81,6 +89,7 @@ final class WorkoutModel {
             current = nil
             template = nil
         }
+        link?.flush()
     }
 
     func cancel() {
@@ -89,6 +98,7 @@ final class WorkoutModel {
             current = nil
             template = nil
         }
+        link?.flush()
     }
 
     private func reload() {

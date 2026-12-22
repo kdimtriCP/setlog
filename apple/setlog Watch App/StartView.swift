@@ -15,12 +15,24 @@ struct StartView: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(model.templates, id: \.id) { template in
-                    Button(template.name) {
+                    Button {
                         model.start(template: template)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(template.name)
+                            Text(exerciseNames(template))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
                     }
                 }
             }
         }
         .navigationTitle("setlog")
+    }
+
+    private func exerciseNames(_ template: Template) -> String {
+        template.items.compactMap { model.exercise(id: $0.exerciseID)?.name }.joined(separator: ", ")
     }
 }

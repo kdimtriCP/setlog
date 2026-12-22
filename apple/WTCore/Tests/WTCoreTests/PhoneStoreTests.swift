@@ -62,17 +62,17 @@ struct PhoneStoreTests {
         ], cursor: 9)
         try phone.record([.upsert(.exercise(Fixtures.exercise("local")))])
 
-        let data = try phone.snapshot()
-        let snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: data)
-        #expect(snapshot.version == 9)
+        let (version, file) = try #require(try phone.nextSnapshot(force: false))
+        let snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: file.data)
+        #expect(snapshot.version == version)
         #expect(snapshot.exercises.map(\.id) == ["bench", "local"])
         #expect(snapshot.templates.map(\.id) == ["t"])
         #expect(snapshot.lastSets.map(\.exerciseID) == ["bench"])
 
         let watchDatabase = TemporaryDatabase()
         let watch = try watchDatabase.open()
-        try watch.loadSnapshot(data)
-        #expect(try watch.snapshotVersion() == 9)
+        try watch.loadSnapshot(file)
+        #expect(try watch.snapshotVersion() == version)
         let fromPhone = try #require(phone.lastSets().first { $0.exerciseID == "bench" })
         #expect(try watch.lastSets(exerciseID: "bench") == fromPhone)
         #expect(try watch.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [80, 82.5])
@@ -91,7 +91,7 @@ struct PhoneStoreTests {
         var archivedTemplate = template
         archivedTemplate.archived = true
         try store.saveTemplate(archivedTemplate)
-        var snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: store.snapshot())
+        var snapshot = try store.forcedSnapshot()
         #expect(snapshot.exercises.isEmpty)
         #expect(snapshot.templates.isEmpty)
         #expect(try store.exercises().map(\.archived) == [true])
@@ -99,7 +99,7 @@ struct PhoneStoreTests {
         exercise.archived = false
         try store.saveExercise(exercise)
         try store.saveTemplate(template)
-        snapshot = try Setlog_V1_WatchSnapshot(serializedBytes: store.snapshot())
+        snapshot = try store.forcedSnapshot()
         #expect(snapshot.exercises.map(\.id) == ["bench"])
         #expect(snapshot.templates.map(\.id) == ["t"])
         #expect(try store.outboxEvents().count == 6)

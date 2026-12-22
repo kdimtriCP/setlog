@@ -31,7 +31,8 @@ public final class PhoneStore: Sendable {
             let active = try Replica.templates(in: db).filter { !$0.archived }
             var changes: [Change] = []
             for (index, template) in TemplateOrder.moved(active, from: source, to: destination).enumerated()
-                where template.position != Int32(index + 1) {
+                where template.position != Int32(index + 1)
+            {
                 var template = template
                 template.position = Int32(index + 1)
                 changes.append(.upsert(.template(template)))
@@ -158,8 +159,12 @@ public final class PhoneStore: Sendable {
         }
     }
 
-    public func snapshot() throws -> Data {
-        try db.read { db in try Snapshot.build(in: db) }
+    public func nextSnapshot(force: Bool) throws -> (version: Int64, file: SnapshotFile)? {
+        try db.write { db in try Snapshot.next(force: force, at: .watchNow(), in: db) }
+    }
+
+    public func snapshotFailed(version: Int64) throws {
+        try db.write { db in try Snapshot.forget(version: version, in: db) }
     }
 
     public func exercises() throws -> [Exercise] {

@@ -22,8 +22,9 @@ public final class WatchStore: Sendable {
         db = queue
     }
 
-    public func loadSnapshot(_ data: Data) throws {
-        try Snapshot.load(data, into: db)
+    @discardableResult
+    public func loadSnapshot(_ file: SnapshotFile) throws -> SnapshotDecision {
+        try Snapshot.load(file, deviceID: deviceID, into: db)
     }
 
     public func snapshotVersion() throws -> Int64 {
@@ -240,9 +241,20 @@ public final class WatchStore: Sendable {
         try db.read { db in try Outbox.pending(limit: limit, in: db) }
     }
 
-    public func markSent(eventIDs: [String]) throws {
+    public func batches(inFlight: [EventBatch]) throws -> [EventBatch] {
+        let inFlight = Set(inFlight.flatMap(\.eventIDs))
+        let pending = try db.read { db in
+            try CurrentWorkoutTables.load(in: db) == nil ? Outbox.pending(limit: -1, in: db) : []
+        }
+        return try EventBatch.split(pending.filter { !inFlight.contains($0.eventID) }, deviceID: deviceID)
+    }
+
+    public func finishTransfer(of batch: EventBatch, error: (any Error)?) throws {
+        guard error == nil else {
+            return
+        }
         try db.write { db in
-            try Outbox.markSent(eventIDs: eventIDs, at: .watchNow(), in: db)
+            try Outbox.markSent(eventIDs: batch.eventIDs, at: .watchNow(), in: db)
         }
     }
 

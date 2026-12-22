@@ -3,6 +3,7 @@ import WTCore
 
 struct SettingsView: View {
     @Environment(SyncModel.self) private var model
+    @Environment(WatchModel.self) private var watch
 
     var body: some View {
         @Bindable var model = model
@@ -42,6 +43,15 @@ struct SettingsView: View {
                 }
                 .disabled(model.server == nil || model.isSyncing)
             }
+            Section("Часы") {
+                LabeledContent("Снапшот", value: watch.state.label)
+                if case let .failed(error) = watch.state {
+                    Text(error)
+                        .foregroundStyle(.red)
+                }
+                Button("Пересобрать снапшот для часов", action: watch.rebuildSnapshot)
+                    .disabled(watch.state == .unavailable)
+            }
             Section("Устройство") {
                 Text(model.deviceID)
                     .font(.footnote.monospaced())
@@ -50,5 +60,16 @@ struct SettingsView: View {
         }
         .navigationTitle("Настройки")
         .onAppear(perform: model.refresh)
+    }
+}
+
+extension WatchState {
+    var label: String {
+        switch self {
+        case .unavailable: "часов нет"
+        case .sending: "отправляется"
+        case .delivered: "доставлен"
+        case .failed: "ошибка"
+        }
     }
 }

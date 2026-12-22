@@ -11,6 +11,16 @@ enum EventLog {
         }
     }
 
+    static func createDeviceSeqs(in db: Database) throws {
+        try db.create(table: "device_seqs", options: [.strict]) { t in
+            t.primaryKey("device_id", .text)
+            t.column("last_seq", .integer).notNull()
+        }
+        for bytes in try Data.fetchAll(db, sql: "SELECT bytes FROM events") {
+            try advanceDeviceSeq(Setlog_V1_Event(serializedBytes: bytes), in: db)
+        }
+    }
+
     static func insert(_ event: Setlog_V1_Event, in db: Database) throws -> Bool {
         if try Bool.fetchOne(db, sql: "SELECT 1 FROM events WHERE event_id = ?", arguments: [event.eventID]) != nil {
             if event.serverSeq > 0 {
@@ -25,10 +35,23 @@ enum EventLog {
             sql: "INSERT INTO events (event_id, server_seq, bytes) VALUES (?, ?, ?)",
             arguments: [event.eventID, event.serverSeq, event.serializedData()]
         )
+        try advanceDeviceSeq(event, in: db)
         return true
     }
 
-    static func maxServerSeq(in db: Database) throws -> Int64 {
-        try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(server_seq), 0) FROM events") ?? 0
+    static func lastDeviceSeqs(prefix: String, in db: Database) throws -> [String: Int64] {
+        let rows = try Row.fetchAll(db, sql: "SELECT device_id, last_seq FROM device_seqs")
+        return Dictionary(uniqueKeysWithValues: rows.map { ($0["device_id"], $0["last_seq"]) })
+            .filter { $0.key.hasPrefix(prefix) }
+    }
+
+    private static func advanceDeviceSeq(_ event: Setlog_V1_Event, in db: Database) throws {
+        try db.execute(
+            sql: """
+            INSERT INTO device_seqs (device_id, last_seq) VALUES (?, ?)
+            ON CONFLICT (device_id) DO UPDATE SET last_seq = MAX(last_seq, excluded.last_seq)
+            """,
+            arguments: [event.deviceID, event.deviceSeq]
+        )
     }
 }

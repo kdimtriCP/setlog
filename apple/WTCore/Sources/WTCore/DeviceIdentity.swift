@@ -27,4 +27,8 @@ enum DeviceIdentity {
         try db.execute(sql: "UPDATE device_identity SET next_device_seq = ? WHERE id = 1", arguments: [seq + 1])
         return seq
     }
+
+    static func lastSeq(in db: Database) throws -> Int64 {
+        try Int64.fetchOne(db, sql: "SELECT next_device_seq - 1 FROM device_identity WHERE id = 1")!
+    }
 }
