@@ -1,0 +1,19 @@
+{
+  "name": "tie-event-id-mixed-case",
+  "description": "Equal occurred_at: event_id is compared as bytes, so lower case a is greater than upper case B.",
+  "events": [
+    {"eventId":"a0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"lower case a","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"B0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"upper case B","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}}
+  ],
+  "expected": {
+    "logEvents": 2,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"lower case a","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [],
+    "workouts": [],
+    "workoutExercises": [],
+    "sets": [],
+    "lastSets": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "delete-then-later-upsert",
+  "description": "An UPSERT later than the DELETE revives the entity with the content of that UPSERT.",
+  "events": [
+    {"eventId":"e0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"before","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000002","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000001","template":{"id":"20000000-0000-4000-8000-000000000001","name":"before","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000001","position":1,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000002","position":2,"targetSets":3,"targetReps":8,"restSec":120}]}},
+    {"eventId":"e0000000-0000-4000-8000-000000000003","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"3","occurredAt":"2026-03-31T08:00:02Z","op":"OP_DELETE","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001"},
+    {"eventId":"e0000000-0000-4000-8000-000000000004","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"4","occurredAt":"2026-03-31T08:00:02Z","op":"OP_DELETE","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000001"},
+    {"eventId":"e0000000-0000-4000-8000-000000000005","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"5","occurredAt":"2026-03-31T08:00:03Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"revived","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000006","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"6","occurredAt":"2026-03-31T08:00:03Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000001","template":{"id":"20000000-0000-4000-8000-000000000001","name":"revived","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000001","position":1,"targetSets":3,"targetReps":8,"restSec":120}]}}
+  ],
+  "expected": {
+    "logEvents": 6,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"revived","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [
+      {"id":"20000000-0000-4000-8000-000000000001","name":"revived","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000001","position":1,"targetSets":3,"targetReps":8,"restSec":120}]}
+    ],
+    "workouts": [],
+    "workoutExercises": [],
+    "sets": [],
+    "lastSets": []
+  }
+}
