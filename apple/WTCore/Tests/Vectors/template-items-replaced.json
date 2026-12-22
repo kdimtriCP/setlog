@@ -1,0 +1,27 @@
+{
+  "name": "template-items-replaced",
+  "description": "An UPSERT of a template replaces its whole item list; items keep payload order and may repeat an exercise.",
+  "events": [
+    {"eventId":"e0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"Squat","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000002","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000002","exercise":{"id":"10000000-0000-4000-8000-000000000002","name":"Row","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000003","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"3","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000001","template":{"id":"20000000-0000-4000-8000-000000000001","name":"Day A","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000001","position":1,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000002","position":2,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000001","position":3,"targetSets":3,"targetReps":8,"restSec":120}]}},
+    {"eventId":"e0000000-0000-4000-8000-000000000004","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"4","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000002","template":{"id":"20000000-0000-4000-8000-000000000002","name":"Day B","position":2,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000001","position":1,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000002","position":2,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000001","position":3,"targetSets":3,"targetReps":8,"restSec":120}]}},
+    {"eventId":"e0000000-0000-4000-8000-000000000005","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"5","occurredAt":"2026-03-31T08:00:02Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000001","template":{"id":"20000000-0000-4000-8000-000000000001","name":"Day A","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000002","position":2,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000002","position":1,"targetSets":3,"targetReps":8,"restSec":120}]}},
+    {"eventId":"e0000000-0000-4000-8000-000000000006","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"6","occurredAt":"2026-03-31T08:00:02Z","op":"OP_UPSERT","kind":"ENTITY_KIND_TEMPLATE","entityId":"20000000-0000-4000-8000-000000000002","template":{"id":"20000000-0000-4000-8000-000000000002","name":"Day B","position":2}}
+  ],
+  "expected": {
+    "logEvents": 6,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"Squat","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5},
+      {"id":"10000000-0000-4000-8000-000000000002","name":"Row","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [
+      {"id":"20000000-0000-4000-8000-000000000001","name":"Day A","position":1,"items":[{"exerciseId":"10000000-0000-4000-8000-000000000002","position":2,"targetSets":3,"targetReps":8,"restSec":120},{"exerciseId":"10000000-0000-4000-8000-000000000002","position":1,"targetSets":3,"targetReps":8,"restSec":120}]},
+      {"id":"20000000-0000-4000-8000-000000000002","name":"Day B","position":2}
+    ],
+    "workouts": [],
+    "workoutExercises": [],
+    "sets": [],
+    "lastSets": []
+  }
+}

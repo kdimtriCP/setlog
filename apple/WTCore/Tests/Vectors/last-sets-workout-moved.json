@@ -1,0 +1,40 @@
+{
+  "name": "last-sets-workout-moved",
+  "description": "An edit of started_at makes the other workout the last one.",
+  "events": [
+    {"eventId":"e0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"Squat","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000002","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:02Z","op":"OP_UPSERT","kind":"ENTITY_KIND_WORKOUT","entityId":"30000000-0000-4000-8000-000000000001","workout":{"id":"30000000-0000-4000-8000-000000000001","name":"Legs","startedAt":"2026-03-01T07:00:00Z","finishedAt":"2026-03-01T08:00:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000003","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"3","occurredAt":"2026-03-31T08:00:03Z","op":"OP_UPSERT","kind":"ENTITY_KIND_WORKOUT_EXERCISE","entityId":"40000000-0000-4000-8000-000000000001","workoutExercise":{"id":"40000000-0000-4000-8000-000000000001","workoutId":"30000000-0000-4000-8000-000000000001","exerciseId":"10000000-0000-4000-8000-000000000001","position":1}},
+    {"eventId":"e0000000-0000-4000-8000-000000000004","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"4","occurredAt":"2026-03-31T08:00:04Z","op":"OP_UPSERT","kind":"ENTITY_KIND_SET","entityId":"50000000-0000-4000-8000-000000000001","set":{"id":"50000000-0000-4000-8000-000000000001","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":1,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":5,"completedAt":"2026-03-01T07:01:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000005","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"5","occurredAt":"2026-03-31T08:00:05Z","op":"OP_UPSERT","kind":"ENTITY_KIND_SET","entityId":"50000000-0000-4000-8000-000000000002","set":{"id":"50000000-0000-4000-8000-000000000002","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":2,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":4,"completedAt":"2026-03-01T07:02:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000006","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"6","occurredAt":"2026-03-31T08:00:06Z","op":"OP_UPSERT","kind":"ENTITY_KIND_WORKOUT","entityId":"30000000-0000-4000-8000-000000000002","workout":{"id":"30000000-0000-4000-8000-000000000002","name":"Legs","startedAt":"2026-03-02T07:00:00Z","finishedAt":"2026-03-02T08:00:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000007","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"7","occurredAt":"2026-03-31T08:00:07Z","op":"OP_UPSERT","kind":"ENTITY_KIND_WORKOUT_EXERCISE","entityId":"40000000-0000-4000-8000-000000000002","workoutExercise":{"id":"40000000-0000-4000-8000-000000000002","workoutId":"30000000-0000-4000-8000-000000000002","exerciseId":"10000000-0000-4000-8000-000000000001","position":1}},
+    {"eventId":"e0000000-0000-4000-8000-000000000008","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"8","occurredAt":"2026-03-31T08:00:08Z","op":"OP_UPSERT","kind":"ENTITY_KIND_SET","entityId":"50000000-0000-4000-8000-000000000003","set":{"id":"50000000-0000-4000-8000-000000000003","workoutExerciseId":"40000000-0000-4000-8000-000000000002","position":1,"type":"SET_TYPE_NORMAL","weightKg":60,"reps":5,"completedAt":"2026-03-01T07:03:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000009","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"9","occurredAt":"2026-03-31T08:00:09Z","op":"OP_UPSERT","kind":"ENTITY_KIND_SET","entityId":"50000000-0000-4000-8000-000000000004","set":{"id":"50000000-0000-4000-8000-000000000004","workoutExerciseId":"40000000-0000-4000-8000-000000000002","position":2,"type":"SET_TYPE_NORMAL","weightKg":60,"reps":4,"completedAt":"2026-03-01T07:04:00Z"}},
+    {"eventId":"e0000000-0000-4000-8000-000000000020","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"20","occurredAt":"2026-03-31T08:00:20Z","op":"OP_UPSERT","kind":"ENTITY_KIND_WORKOUT","entityId":"30000000-0000-4000-8000-000000000001","workout":{"id":"30000000-0000-4000-8000-000000000001","name":"Legs","startedAt":"2026-03-03T07:00:00Z","finishedAt":"2026-03-03T08:00:00Z"}}
+  ],
+  "expected": {
+    "logEvents": 10,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"Squat","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [],
+    "workouts": [
+      {"id":"30000000-0000-4000-8000-000000000001","name":"Legs","startedAt":"2026-03-03T07:00:00Z","finishedAt":"2026-03-03T08:00:00Z"},
+      {"id":"30000000-0000-4000-8000-000000000002","name":"Legs","startedAt":"2026-03-02T07:00:00Z","finishedAt":"2026-03-02T08:00:00Z"}
+    ],
+    "workoutExercises": [
+      {"id":"40000000-0000-4000-8000-000000000001","workoutId":"30000000-0000-4000-8000-000000000001","exerciseId":"10000000-0000-4000-8000-000000000001","position":1},
+      {"id":"40000000-0000-4000-8000-000000000002","workoutId":"30000000-0000-4000-8000-000000000002","exerciseId":"10000000-0000-4000-8000-000000000001","position":1}
+    ],
+    "sets": [
+      {"id":"50000000-0000-4000-8000-000000000001","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":1,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":5,"completedAt":"2026-03-01T07:01:00Z"},
+      {"id":"50000000-0000-4000-8000-000000000002","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":2,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":4,"completedAt":"2026-03-01T07:02:00Z"},
+      {"id":"50000000-0000-4000-8000-000000000003","workoutExerciseId":"40000000-0000-4000-8000-000000000002","position":1,"type":"SET_TYPE_NORMAL","weightKg":60,"reps":5,"completedAt":"2026-03-01T07:03:00Z"},
+      {"id":"50000000-0000-4000-8000-000000000004","workoutExerciseId":"40000000-0000-4000-8000-000000000002","position":2,"type":"SET_TYPE_NORMAL","weightKg":60,"reps":4,"completedAt":"2026-03-01T07:04:00Z"}
+    ],
+    "lastSets": [
+      {"exerciseId":"10000000-0000-4000-8000-000000000001","workoutDate":"2026-03-03T07:00:00Z","sets":[{"id":"50000000-0000-4000-8000-000000000001","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":1,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":5,"completedAt":"2026-03-01T07:01:00Z"},{"id":"50000000-0000-4000-8000-000000000002","workoutExerciseId":"40000000-0000-4000-8000-000000000001","position":2,"type":"SET_TYPE_NORMAL","weightKg":50,"reps":4,"completedAt":"2026-03-01T07:02:00Z"}]}
+    ]
+  }
+}

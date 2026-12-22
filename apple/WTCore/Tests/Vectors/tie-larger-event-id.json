@@ -1,0 +1,22 @@
+{
+  "name": "tie-larger-event-id",
+  "description": "Equal occurred_at: the greater event_id wins in both delivery orders.",
+  "events": [
+    {"eventId":"e0000000-0000-4000-8000-000000000001","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"1","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"smaller event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000002","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"2","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000001","exercise":{"id":"10000000-0000-4000-8000-000000000001","name":"larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000004","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"4","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000002","exercise":{"id":"10000000-0000-4000-8000-000000000002","name":"larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}},
+    {"eventId":"e0000000-0000-4000-8000-000000000003","deviceId":"watch:d0000000-0000-4000-8000-000000000002","deviceSeq":"3","occurredAt":"2026-03-31T08:00:01Z","op":"OP_UPSERT","kind":"ENTITY_KIND_EXERCISE","entityId":"10000000-0000-4000-8000-000000000002","exercise":{"id":"10000000-0000-4000-8000-000000000002","name":"smaller event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}}
+  ],
+  "expected": {
+    "logEvents": 4,
+    "exercises": [
+      {"id":"10000000-0000-4000-8000-000000000001","name":"larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5},
+      {"id":"10000000-0000-4000-8000-000000000002","name":"larger event_id","kind":"EXERCISE_KIND_WEIGHT_REPS","defaultRestSec":90,"weightStepKg":2.5}
+    ],
+    "templates": [],
+    "workouts": [],
+    "workoutExercises": [],
+    "sets": [],
+    "lastSets": []
+  }
+}
