@@ -11,9 +11,11 @@ final class WorkoutModel {
     private(set) var template: Template?
     var error: String?
     private let store: PhoneStore
+    private let health: HealthWorkout
 
-    init(store: PhoneStore) {
+    init(store: PhoneStore, health: HealthWorkout) {
         self.store = store
+        self.health = health
         reload()
     }
 
@@ -45,14 +47,16 @@ final class WorkoutModel {
             template = try current?.workout.templateID.flatMap { try store.template(id: $0) }
         }
         RestNotification.schedule(at: restEnd)
+        health.reconcile(current?.workout)
     }
 
     func start(template: Template?) {
-        RestNotification.requestAuthorization()
         perform {
             current = try store.startWorkout(name: template?.name ?? "Тренировка", templateID: template?.id)
             self.template = template
         }
+        health.requestAuthorization(then: RestNotification.requestAuthorization)
+        health.reconcile(current?.workout)
     }
 
     func addExercise(_ exercise: Exercise) {
@@ -82,12 +86,18 @@ final class WorkoutModel {
     }
 
     func finish() {
+        let id = current?.workout.id
         perform {
             try store.finishWorkout()
             current = nil
             template = nil
         }
         RestNotification.schedule(at: nil)
+        if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
+            health.finish(finished) { [store] uuid in
+                try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
+            }
+        }
     }
 
     func cancel() {
@@ -97,6 +107,7 @@ final class WorkoutModel {
             template = nil
         }
         RestNotification.schedule(at: nil)
+        health.reconcile(current?.workout)
     }
 
     private func perform(_ body: () throws -> Void) {
