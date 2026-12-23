@@ -120,7 +120,9 @@ public final class PhoneStore: Sendable {
                 return
             }
             workout.hkWorkoutUuid = uuid
-            try record([.upsert(.workout(workout))], in: db)
+            let last = try Int64.fetchOne(db, sql: "SELECT occurred_at FROM workouts WHERE id = ?", arguments: [workoutID]) ?? 0
+            let now = max(Date.watchNow(), Date(milliseconds: last / 1_000_000 + 1))
+            try record([.upsert(.workout(workout))], at: now, in: db)
         }
     }
 

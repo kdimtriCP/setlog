@@ -209,6 +209,17 @@ struct PhoneWorkoutTests {
         #expect(try store.outboxEvents().count == before)
     }
 
+    @Test func healthLinkWinsOverLaterProjection() throws {
+        let store = try seeded()
+        let ahead = Int64(Date().timeIntervalSince1970) + 3600
+        var workout = Fixtures.workout("ahead", startedAt: ahead - 60)
+        workout.finishedAt = .init(seconds: ahead)
+        try store.applyPulled([Fixtures.upsert(.workout(workout), id: "e8", at: ahead)], cursor: 8)
+        try store.linkHealthWorkout(workoutID: "ahead", uuid: "HK-1")
+        #expect(try store.outboxEvents().last?.occurredAt.seconds == ahead)
+        #expect(try store.workoutDetail(id: "ahead")?.workout.hkWorkoutUUID == "HK-1")
+    }
+
     @Test func deleteReturnsHealthUUID() throws {
         let store = try seeded()
         let started = try store.startWorkout(name: "W", templateID: nil)
