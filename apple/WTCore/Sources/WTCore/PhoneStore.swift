@@ -100,12 +100,29 @@ public final class PhoneStore: Sendable {
         }
     }
 
-    public func deleteWorkout(id: String) throws {
+    @discardableResult
+    public func deleteWorkout(id: String) throws -> String? {
         try db.write { db in
-            guard try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: id, db: db) != nil else {
+            guard let workout = try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: id, db: db) else {
                 throw WatchStoreError.noWorkout
             }
             try record(History.deletion(of: id, in: db), in: db)
+            return workout.hkWorkoutUuid.isEmpty ? nil : workout.hkWorkoutUuid
+        }
+    }
+
+    public func linkHealthWorkout(workoutID: String, uuid: String) throws {
+        try db.write { db in
+            guard var workout = try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: workoutID, db: db) else {
+                throw WatchStoreError.noWorkout
+            }
+            guard workout.hkWorkoutUuid != uuid else {
+                return
+            }
+            workout.hkWorkoutUuid = uuid
+            let last = try Int64.fetchOne(db, sql: "SELECT occurred_at FROM workouts WHERE id = ?", arguments: [workoutID]) ?? 0
+            let now = max(Date.watchNow(), Date(milliseconds: last / 1_000_000 + 1))
+            try record([.upsert(.workout(workout))], at: now, in: db)
         }
     }
 

@@ -76,11 +76,12 @@ private struct Models {
         )
         let store = try PhoneStore(path: directory.appending(path: "setlog.sqlite"))
         let link = PhoneLink(store: store, directory: directory.appending(path: "snapshots"))
+        let health = HealthWorkout()
         let models = Models(
             sync: SyncModel(store: store, link: link),
-            console: ConsoleModel(store: store, link: link),
+            console: ConsoleModel(store: store, link: link, health: health),
             watch: WatchModel(link: link),
-            workout: WorkoutModel(store: store)
+            workout: WorkoutModel(store: store, health: health)
         )
         link.activate(
             onEvents: {
