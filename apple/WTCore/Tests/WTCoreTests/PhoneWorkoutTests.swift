@@ -165,4 +165,56 @@ struct PhoneWorkoutTests {
         }
         #expect(try store.outboxEvents().count == before)
     }
+
+    @Test func healthLinkUpsertsFinishedWorkoutWithUUID() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "W", templateID: nil)
+        let bench = try #require(try store.addExercise(exerciseID: "bench").exercises.first?.id)
+        _ = try store.completeSet(draft(bench, weightKg: 60))
+        try store.finishWorkout()
+        let finished = try #require(try store.outboxEvents().last)
+        try store.linkHealthWorkout(workoutID: started.workout.id, uuid: "HK-1")
+
+        let events = try store.outboxEvents()
+        let linked = try #require(events.last)
+        #expect(events.count == 5)
+        #expect(linked.op == .upsert)
+        #expect(linked.kind == .workout)
+        #expect(linked.entityID == started.workout.id)
+        #expect(linked.workout.hkWorkoutUuid == "HK-1")
+        #expect(linked.workout.finishedAt == finished.workout.finishedAt)
+        #expect(linked.workout.startedAt == finished.workout.startedAt)
+        #expect(linked.workout.name == "W")
+        #expect(try store.workoutDetail(id: started.workout.id)?.workout.hkWorkoutUUID == "HK-1")
+    }
+
+    @Test func workoutWithoutHealthKeepsEmptyUUID() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "W", templateID: nil)
+        try store.finishWorkout()
+        let events = try store.outboxEvents()
+        #expect(events.map(\.kind) == [.workout, .workout])
+        #expect(events.allSatisfy { $0.workout.hkWorkoutUuid.isEmpty })
+        #expect(try store.workoutDetail(id: started.workout.id)?.workout.finishedAt != nil)
+    }
+
+    @Test func healthLinkWritesNothingForMissingOrSameUUID() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "W", templateID: nil)
+        try store.finishWorkout()
+        try store.linkHealthWorkout(workoutID: started.workout.id, uuid: "HK-1")
+        let before = try store.outboxEvents().count
+        try store.linkHealthWorkout(workoutID: started.workout.id, uuid: "HK-1")
+        #expect(throws: WatchStoreError.noWorkout) { try store.linkHealthWorkout(workoutID: "gone", uuid: "HK-2") }
+        #expect(try store.outboxEvents().count == before)
+    }
+
+    @Test func deleteReturnsHealthUUID() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "W", templateID: nil)
+        try store.finishWorkout()
+        try store.linkHealthWorkout(workoutID: started.workout.id, uuid: "HK-1")
+        #expect(try store.deleteWorkout(id: started.workout.id) == "HK-1")
+        #expect(try store.deleteWorkout(id: "old") == nil)
+    }
 }
