@@ -9,6 +9,7 @@ final class WorkoutModel {
     private(set) var exercises: [Exercise] = []
     private(set) var templates: [Template] = []
     private(set) var template: Template?
+    private(set) var inHealth = false
     var error: String?
     private let store: PhoneStore
     private let health: HealthWorkout
@@ -47,7 +48,7 @@ final class WorkoutModel {
             template = try current?.workout.templateID.flatMap { try store.template(id: $0) }
         }
         RestNotification.schedule(at: restEnd)
-        health.reconcile(current?.workout)
+        reconcileHealth()
     }
 
     func start(template: Template?) {
@@ -55,8 +56,9 @@ final class WorkoutModel {
             current = try store.startWorkout(name: template?.name ?? "Тренировка", templateID: template?.id)
             self.template = template
         }
+        inHealth = false
         health.requestAuthorization(then: RestNotification.requestAuthorization)
-        health.reconcile(current?.workout)
+        reconcileHealth()
     }
 
     func addExercise(_ exercise: Exercise) {
@@ -93,6 +95,7 @@ final class WorkoutModel {
             template = nil
         }
         RestNotification.schedule(at: nil)
+        LiveActivity.show(current?.workout, inHealth: inHealth)
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
             health.finish(finished) { [store] uuid in
                 try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
@@ -107,7 +110,18 @@ final class WorkoutModel {
             template = nil
         }
         RestNotification.schedule(at: nil)
-        health.reconcile(current?.workout)
+        reconcileHealth()
+    }
+
+    private func reconcileHealth() {
+        LiveActivity.show(current?.workout, inHealth: inHealth)
+        health.reconcile(current?.workout) { [weak self] recording in
+            guard let self else {
+                return
+            }
+            inHealth = recording
+            LiveActivity.show(current?.workout, inHealth: recording)
+        }
     }
 
     private func perform(_ body: () throws -> Void) {

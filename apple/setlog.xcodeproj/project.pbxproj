@@ -11,6 +11,7 @@
 		5DC0FF0130504000000000B2 /* WTSync in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A2 /* WTSync */; };
 		5DC0FF0130504000000000B3 /* WTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A3 /* WTCore */; };
 		5DD3951030503A41009DF146 /* setlog Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5DD3950F30503A41009DF146 /* setlog Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5DA24001305040000000000B /* setlogLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5DA240013050400000000001 /* setlogLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -20,6 +21,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5DD3950E30503A41009DF146;
 			remoteInfo = "setlog Watch App";
+		};
+		5DA240013050400000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5DD394FA30503A40009DF146 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5DA240013050400000000003;
+			remoteInfo = setlogLive;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -35,16 +43,46 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5DA240013050400000000004 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5DA24001305040000000000B /* setlogLive.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		5DD3950230503A41009DF146 /* setlog.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = setlog.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5DD3950F30503A41009DF146 /* setlog Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "setlog Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5DA240013050400000000001 /* setlogLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = setlogLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5DA240013050400000000005 /* Exceptions for "setlog" folder in "setlogLive" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WorkoutActivity.swift,
+			);
+			target = 5DA240013050400000000003 /* setlogLive */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5DA240013050400000000006 /* setlog Live */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "setlog Live";
+			sourceTree = "<group>";
+		};
 		5DD3950430503A41009DF146 /* setlog */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5DA240013050400000000005 /* Exceptions for "setlog" folder in "setlogLive" target */,
+			);
 			path = setlog;
 			sourceTree = "<group>";
 		};
@@ -73,6 +111,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5DA240013050400000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -80,6 +125,7 @@
 			isa = PBXGroup;
 			children = (
 				5DD3950430503A41009DF146 /* setlog */,
+				5DA240013050400000000006 /* setlog Live */,
 				5DD3951330503A41009DF146 /* setlog Watch App */,
 				5DD3950330503A41009DF146 /* Products */,
 			);
@@ -90,6 +136,7 @@
 			children = (
 				5DD3950230503A41009DF146 /* setlog.app */,
 				5DD3950F30503A41009DF146 /* setlog Watch App.app */,
+				5DA240013050400000000001 /* setlogLive.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -105,11 +152,13 @@
 				5DD394FF30503A41009DF146 /* Frameworks */,
 				5DD3950030503A41009DF146 /* Resources */,
 				5DD3951F30503A42009DF146 /* Embed Watch Content */,
+				5DA240013050400000000004 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				5DD3951230503A41009DF146 /* PBXTargetDependency */,
+				5DA240013050400000000008 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5DD3950430503A41009DF146 /* setlog */,
@@ -146,6 +195,26 @@
 			productReference = 5DD3950F30503A41009DF146 /* setlog Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5DA240013050400000000003 /* setlogLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5DA24001305040000000000C /* Build configuration list for PBXNativeTarget "setlogLive" */;
+			buildPhases = (
+				5DA240013050400000000009 /* Sources */,
+				5DA240013050400000000007 /* Frameworks */,
+				5DA24001305040000000000A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5DA240013050400000000006 /* setlog Live */,
+			);
+			name = setlogLive;
+			productName = setlogLive;
+			productReference = 5DA240013050400000000001 /* setlogLive.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -156,6 +225,9 @@
 				LastSwiftUpdateCheck = 2660;
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
+					5DA240013050400000000003 = {
+						CreatedOnToolsVersion = 27.3;
+					};
 					5DD3950130503A41009DF146 = {
 						CreatedOnToolsVersion = 26.6;
 					};
@@ -183,6 +255,7 @@
 			targets = (
 				5DD3950130503A41009DF146 /* setlog */,
 				5DD3950E30503A41009DF146 /* setlog Watch App */,
+				5DA240013050400000000003 /* setlogLive */,
 			);
 		};
 /* End PBXProject section */
@@ -196,6 +269,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5DD3950D30503A41009DF146 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DA24001305040000000000A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -219,6 +299,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5DA240013050400000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -226,6 +313,11 @@
 			isa = PBXTargetDependency;
 			target = 5DD3950E30503A41009DF146 /* setlog Watch App */;
 			targetProxy = 5DD3951130503A41009DF146 /* PBXContainerItemProxy */;
+		};
+		5DA240013050400000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5DA240013050400000000003 /* setlogLive */;
+			targetProxy = 5DA240013050400000000002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -430,6 +522,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс, записанный во время тренировки.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает силовые тренировки и пульс в Здоровье.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -469,6 +562,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс, записанный во время тренировки.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает силовые тренировки и пульс в Здоровье.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -484,6 +578,65 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		5DA24001305040000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K8A7R7HSZ4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "setlog-Live-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = setlog;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kdimtri.setlog.live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5DA24001305040000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = K8A7R7HSZ4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "setlog-Live-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = setlog;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kdimtri.setlog.live;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -520,6 +673,15 @@
 			buildConfigurations = (
 				5DD3952130503A42009DF146 /* Debug */,
 				5DD3952230503A42009DF146 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5DA24001305040000000000C /* Build configuration list for PBXNativeTarget "setlogLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5DA24001305040000000000D /* Debug */,
+				5DA24001305040000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

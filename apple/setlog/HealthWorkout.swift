@@ -12,7 +12,7 @@ final class HealthWorkout {
 
     init() {
         enqueue { health in
-            guard HKHealthStore.isHealthDataAvailable() else {
+            guard health.canWrite else {
                 return
             }
             do {
@@ -40,8 +40,9 @@ final class HealthWorkout {
         }
     }
 
-    func reconcile(_ live: Workout?) {
+    func reconcile(_ live: Workout?, then next: @escaping (Bool) -> Void) {
         enqueue { health in
+            defer { next(health.isRecording) }
             switch HealthPlan.reconcile(live: live?.id, session: health.sessionWorkoutID) {
             case .none, .keep:
                 break
@@ -107,10 +108,17 @@ final class HealthWorkout {
         session?.associatedWorkoutBuilder().metadata[HKMetadataKeyExternalUUID] as? String
     }
 
+    private var canWrite: Bool {
+        HKHealthStore.isHealthDataAvailable()
+            && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized
+    }
+
+    private var isRecording: Bool {
+        session.map { $0.state != .stopped && $0.state != .ended } ?? false
+    }
+
     private func start(_ workout: Workout) async {
-        guard HKHealthStore.isHealthDataAvailable(),
-              store.authorizationStatus(for: .workoutType()) == .sharingAuthorized
-        else {
+        guard canWrite else {
             return
         }
         let configuration = HKWorkoutConfiguration()

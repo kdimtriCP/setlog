@@ -64,6 +64,9 @@ struct WorkoutView: View {
                 Text(error)
                     .foregroundStyle(.red)
             }
+            if let workout = model.current?.workout {
+                LiveRow(startedAt: workout.startedAt, inHealth: model.inHealth)
+            }
             if let end = model.restEnd, end > .now {
                 RestRow(end: end)
             }
@@ -101,6 +104,31 @@ struct WorkoutView: View {
         }
         .sheet(isPresented: $adding) {
             AddExerciseView()
+        }
+    }
+}
+
+struct LiveRow: View {
+    let startedAt: Date
+    let inHealth: Bool
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading) {
+                HStack {
+                    Text("Идет тренировка")
+                    Spacer()
+                    Text(startedAt, style: .timer)
+                        .monospacedDigit()
+                }
+                .font(.headline)
+                Text(WorkoutActivity.ContentState(inHealth: inHealth).label)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: "record.circle")
+                .foregroundStyle(.red)
         }
     }
 }
