@@ -73,6 +73,9 @@ struct SetRowView: View {
                             get: { row.entry.durationSec },
                             set: { seconds in write { $0.durationSec = seconds } }
                         ))
+                        .tint(.primary)
+                        .frame(width: SetColumns.width(field), height: 32)
+                        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 6))
                     } else {
                         NumberField(
                             title: SetColumns.title(field, kind: table.kind),

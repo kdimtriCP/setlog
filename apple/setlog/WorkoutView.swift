@@ -223,7 +223,7 @@ struct WorkoutView: View {
             if !table.workoutExercise.notes.isEmpty {
                 Text(table.workoutExercise.notes)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .textCase(nil)
