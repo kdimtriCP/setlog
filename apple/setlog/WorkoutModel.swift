@@ -10,9 +10,14 @@ final class WorkoutModel {
     private(set) var templates: [Template] = []
     private(set) var template: Template?
     private(set) var inHealth = false
+    private(set) var tables: [SetTable] = []
+    private(set) var next: SetRowID?
     var error: String?
     private let store: PhoneStore
     private let health: HealthWorkout
+    private var lastSets: [String: LastSets] = [:]
+    private var drafts = SetDrafts()
+    private var adjustment: RestAdjustment?
 
     init(store: PhoneStore, health: HealthWorkout) {
         self.store = store
@@ -20,24 +25,19 @@ final class WorkoutModel {
         reload()
     }
 
-    var progress: [ExerciseProgress] {
-        current.map { WorkoutProgress.build($0, exercises: exercises, template: template) } ?? []
+    var restEnd: Date? {
+        guard let current, GuidedWorkout.rests(tables) else {
+            return nil
+        }
+        return RestTimer.end(current, exercises: exercises, template: template, adjustment: adjustment)
     }
 
-    var restEnd: Date? {
-        current.flatMap { RestTimer.end($0, exercises: exercises, template: template) }
+    var pendingCount: Int {
+        tables.reduce(0) { $0 + $1.rows.count - $1.done }
     }
 
     func exercise(id: String) -> Exercise? {
         exercises.first { $0.id == id }
-    }
-
-    func workoutExercise(id: String) -> WorkoutExercise? {
-        current?.exercises.first { $0.id == id }
-    }
-
-    func lastSets(exerciseID: String) -> LastSets? {
-        (try? store.lastSets(exerciseID: exerciseID)) ?? nil
     }
 
     func reload() {
@@ -46,6 +46,7 @@ final class WorkoutModel {
             exercises = try store.exercises()
             templates = try store.templates().filter { !$0.archived }
             template = try current?.workout.templateID.flatMap { try store.template(id: $0) }
+            lastSets = try store.lastFinishedSets()
         }
         RestNotification.schedule(at: restEnd)
         reconcileHealth()
@@ -55,6 +56,9 @@ final class WorkoutModel {
         perform {
             current = try store.startWorkout(name: template?.name ?? "Тренировка", templateID: template?.id)
             self.template = template
+            lastSets = try store.lastFinishedSets()
+            drafts = SetDrafts()
+            adjustment = nil
         }
         inHealth = false
         health.requestAuthorization(then: RestNotification.requestAuthorization)
@@ -72,18 +76,96 @@ final class WorkoutModel {
         }
     }
 
-    func completeSet(_ draft: SetDraft) -> WorkoutSet? {
-        let before = Set(current?.sets.map(\.id) ?? [])
-        perform { current = try store.completeSet(draft) }
+    func moveExercises(from source: IndexSet, to destination: Int) {
+        perform { current = try store.moveExercises(from: source, to: destination) }
         RestNotification.schedule(at: restEnd)
-        return current?.sets.first { !before.contains($0.id) }
     }
 
-    func deleteSet(id: String) {
+    func removeExercise(id: String) {
+        perform { current = try store.removeExercise(id: id) }
+        RestNotification.schedule(at: restEnd)
+    }
+
+    func updateNotes(workoutExerciseID: String, notes: String) {
         perform {
-            try store.deleteSet(id: id)
+            try store.updateWorkoutExercise(id: workoutExerciseID, notes: notes)
             current = try store.currentWorkout()
         }
+    }
+
+    func complete(_ row: SetRow, in table: SetTable) {
+        let draft = row.entry.draft(workoutExerciseID: table.id, kind: table.kind)
+        perform {
+            current = try store.completeSet(draft, position: row.id.position)
+            drafts.complete(row, in: table)
+        }
+        RestNotification.schedule(at: restEnd)
+    }
+
+    func uncomplete(_ row: SetRow) {
+        guard let done = row.done else {
+            return
+        }
+        perform {
+            try store.deleteSet(id: done.id)
+            drafts.edit(row.id, row.entry)
+            current = try store.currentWorkout()
+        }
+        RestNotification.schedule(at: restEnd)
+    }
+
+    func edit(_ id: SetRowID, _ entry: SetEntry) {
+        drafts.edit(id, entry)
+        rebuild()
+    }
+
+    func commit(_ id: SetRowID) {
+        guard let table = tables.first(where: { $0.id == id.workoutExerciseID }),
+              let row = table.rows.first(where: { $0.id == id }),
+              let done = row.done, let entry = drafts.entry(id)
+        else {
+            return
+        }
+        perform {
+            if entry != SetEntry(editing: done) {
+                try store.updateSet(id: done.id, entry, kind: table.kind)
+            }
+            drafts.discard(id)
+            current = try store.currentWorkout()
+        }
+    }
+
+    func addRow(to table: SetTable) {
+        drafts.add(to: table)
+        rebuild()
+    }
+
+    func deleteRow(_ row: SetRow) {
+        perform {
+            if let done = row.done {
+                try store.deleteSet(id: done.id)
+                current = try store.currentWorkout()
+            }
+            drafts.remove(row.id)
+        }
+        RestNotification.schedule(at: restEnd)
+    }
+
+    func adjustRest(by seconds: Int) {
+        changeRest { $0.seconds += seconds }
+    }
+
+    func skipRest() {
+        changeRest { $0.skipped = true }
+    }
+
+    private func changeRest(_ change: (inout RestAdjustment) -> Void) {
+        guard let last = current.flatMap(RestTimer.lastSet) else {
+            return
+        }
+        var next = adjustment?.setID == last.id ? adjustment! : RestAdjustment(setID: last.id)
+        change(&next)
+        adjustment = next
         RestNotification.schedule(at: restEnd)
     }
 
@@ -132,5 +214,13 @@ final class WorkoutModel {
             self.error = String(describing: error)
             current = (try? store.currentWorkout()) ?? nil
         }
+        rebuild()
+    }
+
+    private func rebuild() {
+        tables = current.map {
+            GuidedWorkout.tables($0, exercises: exercises, template: template, lastSets: lastSets, drafts: drafts)
+        } ?? []
+        next = GuidedWorkout.next(tables)
     }
 }
