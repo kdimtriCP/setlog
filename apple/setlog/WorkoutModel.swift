@@ -10,6 +10,8 @@ final class WorkoutModel {
     private(set) var templates: [Template] = []
     private(set) var template: Template?
     private(set) var inHealth = false
+    private(set) var heartRate: HeartRate?
+    private(set) var energy: Int?
     private(set) var tables: [SetTable] = []
     private(set) var next: SetRowID?
     var error: String?
@@ -22,7 +24,21 @@ final class WorkoutModel {
     init(store: PhoneStore, health: HealthWorkout) {
         self.store = store
         self.health = health
+        health.onMetrics = { [weak self] heartRate, energy in
+            self?.heartRate = heartRate
+            self?.energy = energy
+            self?.showActivity()
+        }
         reload()
+    }
+
+    var activityState: WorkoutActivity.ContentState {
+        WorkoutActivity.ContentState(
+            inHealth: inHealth,
+            heartRate: heartRate?.bpm,
+            heartRateAt: heartRate?.at,
+            energy: energy
+        )
     }
 
     var restEnd: Date? {
@@ -61,6 +77,8 @@ final class WorkoutModel {
             adjustment = nil
         }
         inHealth = false
+        heartRate = nil
+        energy = nil
         health.requestAuthorization(then: RestNotification.requestAuthorization)
         reconcileHealth()
     }
@@ -188,7 +206,7 @@ final class WorkoutModel {
             templates = try store.templates().filter { !$0.archived }
         }
         RestNotification.schedule(at: nil)
-        LiveActivity.show(current?.workout, inHealth: inHealth)
+        showActivity()
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
             health.finish(finished) { [store] uuid in
                 try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
@@ -207,14 +225,15 @@ final class WorkoutModel {
     }
 
     private func reconcileHealth() {
-        LiveActivity.show(current?.workout, inHealth: inHealth)
+        showActivity()
         health.reconcile(current?.workout) { [weak self] recording in
-            guard let self else {
-                return
-            }
-            inHealth = recording
-            LiveActivity.show(current?.workout, inHealth: recording)
+            self?.inHealth = recording
+            self?.showActivity()
         }
+    }
+
+    private func showActivity() {
+        LiveActivity.show(current?.workout, state: activityState, staleDate: heartRate?.staleAt)
     }
 
     private func perform(_ body: () throws -> Void) {
