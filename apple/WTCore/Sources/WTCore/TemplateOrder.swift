@@ -13,13 +13,12 @@ public enum TemplateOrder {
         return template
     }
 
-    public static func appendItem(_ template: Template, exercise: Exercise) -> Template {
+    public static func appendItem(_ template: Template, exercise: Exercise, last: LastSets?) -> Template {
         var template = template
         template.items.append(TemplateItem(
             exerciseID: exercise.id,
             position: template.items.count + 1,
-            targetSets: 3,
-            targetReps: 10,
+            sets: TemplateFill.sets(for: exercise, last: last),
             restSec: 0,
             supersetGroup: 0,
             notes: ""

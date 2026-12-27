@@ -27,11 +27,11 @@ struct TemplateOrderTests {
 
     @Test func moveKeepsItemFields() {
         var source = template
-        source.items[0].targetReps = 12
+        source.items[0].sets = [TemplateSet(weightKg: 60, reps: 12)]
         source.items[0].supersetGroup = 2
         let moved = TemplateOrder.moveItems(source, from: [0], to: 2)
         #expect(moved.items[1].exerciseID == "a")
-        #expect(moved.items[1].targetReps == 12)
+        #expect(moved.items[1].sets == [TemplateSet(weightKg: 60, reps: 12)])
         #expect(moved.items[1].supersetGroup == 2)
     }
 
@@ -40,7 +40,7 @@ struct TemplateOrderTests {
         #expect(order(removed) == ["a", "c", "d"])
         #expect(removed.items.map(\.position) == [1, 2, 3])
 
-        let appended = try TemplateOrder.appendItem(removed, exercise: Exercise(Fixtures.exercise("e")))
+        let appended = try TemplateOrder.appendItem(removed, exercise: Exercise(Fixtures.exercise("e")), last: nil)
         #expect(order(appended) == ["a", "c", "d", "e"])
         #expect(appended.items.map(\.position) == [1, 2, 3, 4])
     }

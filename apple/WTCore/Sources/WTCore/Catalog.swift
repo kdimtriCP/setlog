@@ -41,14 +41,87 @@ public struct Exercise: Sendable, Equatable, Identifiable {
     }
 }
 
+public struct TemplateSet: Sendable, Equatable {
+    public var type: SetType
+    public var weightKg: Double
+    public var reps: Int
+    public var durationSec: Int
+    public var distanceM: Double
+
+    public init(
+        type: SetType = .normal,
+        weightKg: Double = 0,
+        reps: Int = 0,
+        durationSec: Int = 0,
+        distanceM: Double = 0
+    ) {
+        self.type = type
+        self.weightKg = weightKg
+        self.reps = reps
+        self.durationSec = durationSec
+        self.distanceM = distanceM
+    }
+
+    public init(_ set: WorkoutSet, kind: ExerciseKind) {
+        let fields = SetEntry.fields(for: kind)
+        self.init(
+            type: set.type,
+            weightKg: fields.contains(.weight) ? set.weightKg : 0,
+            reps: fields.contains(.reps) ? set.reps : 0,
+            durationSec: fields.contains(.duration) ? set.durationSec : 0,
+            distanceM: fields.contains(.distance) ? set.distanceM : 0
+        )
+    }
+
+    public subscript(field: SetField) -> Double {
+        get {
+            switch field {
+            case .weight: weightKg
+            case .reps: Double(reps)
+            case .duration: Double(durationSec)
+            case .distance: distanceM
+            }
+        }
+        set {
+            switch field {
+            case .weight: weightKg = newValue
+            case .reps: reps = Int(newValue)
+            case .duration: durationSec = Int(newValue)
+            case .distance: distanceM = newValue
+            }
+        }
+    }
+}
+
 public struct TemplateItem: Sendable, Equatable {
     public var exerciseID: String
     public var position: Int
-    public var targetSets: Int
-    public var targetReps: Int
+    public var sets: [TemplateSet]
     public var restSec: Int
     public var supersetGroup: Int
     public var notes: String
+
+    public var targetSets: Int { sets.count }
+
+    public var targetReps: Int {
+        (sets.first { $0.type == .normal } ?? sets.first)?.reps ?? 0
+    }
+
+    public init(
+        exerciseID: String,
+        position: Int,
+        sets: [TemplateSet],
+        restSec: Int,
+        supersetGroup: Int,
+        notes: String
+    ) {
+        self.exerciseID = exerciseID
+        self.position = position
+        self.sets = sets
+        self.restSec = restSec
+        self.supersetGroup = supersetGroup
+        self.notes = notes
+    }
 
     public init(
         exerciseID: String,
@@ -59,13 +132,14 @@ public struct TemplateItem: Sendable, Equatable {
         supersetGroup: Int,
         notes: String
     ) {
-        self.exerciseID = exerciseID
-        self.position = position
-        self.targetSets = targetSets
-        self.targetReps = targetReps
-        self.restSec = restSec
-        self.supersetGroup = supersetGroup
-        self.notes = notes
+        self.init(
+            exerciseID: exerciseID,
+            position: position,
+            sets: Array(repeating: TemplateSet(reps: targetReps), count: max(targetSets, 0)),
+            restSec: restSec,
+            supersetGroup: supersetGroup,
+            notes: notes
+        )
     }
 }
 
