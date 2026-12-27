@@ -146,6 +146,45 @@ struct PhoneWorkoutTests {
         #expect(try store.completeSet(draft(bench, weightKg: 60)).sets.map(\.position) == [1])
     }
 
+    @Test func moveWritesOnlyChangedPositions() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "t", templateID: "t")
+        let before = try store.outboxEvents().count
+        let moved = try store.moveExercises(from: IndexSet(integer: 1), to: 0)
+        #expect(moved.exercises.map(\.exerciseID) == ["row", "bench", "bench"])
+        #expect(moved.exercises.map(\.position) == [1, 2, 3])
+        #expect(moved.exercises.map(\.id) == [1, 0, 2].map { started.exercises[$0].id })
+        let events = try Array(store.outboxEvents().dropFirst(before))
+        #expect(events.map(\.op) == [.upsert, .upsert])
+        #expect(events.map(\.entityID) == [started.exercises[1].id, started.exercises[0].id])
+        #expect(try store.template(id: "t")?.items.map(\.exerciseID) == ["bench", "row", "bench"])
+    }
+
+    @Test func removeExerciseDeletesItsSetsFirst() throws {
+        let store = try seeded()
+        let started = try store.startWorkout(name: "t", templateID: "t")
+        let bench = started.exercises[0].id
+        let done = try store.completeSet(draft(bench, weightKg: 50))
+        _ = try store.completeSet(draft(started.exercises[1].id, weightKg: 30))
+        let before = try store.outboxEvents().count
+        let current = try store.removeExercise(id: bench)
+        #expect(current.exercises.map(\.id) == started.exercises.dropFirst().map(\.id))
+        #expect(current.sets.map(\.weightKg) == [30])
+        let events = try Array(store.outboxEvents().dropFirst(before))
+        #expect(events.map(\.op) == [.delete, .delete])
+        #expect(events.map(\.entityID) == [done.sets[0].id, bench])
+        #expect(throws: WatchStoreError.unknownWorkoutExercise("old-we")) { try store.removeExercise(id: "old-we") }
+    }
+
+    @Test func completeSetKeepsGivenPosition() throws {
+        let store = try seeded()
+        let bench = try store.startWorkout(name: "t", templateID: "t").exercises[0].id
+        _ = try store.completeSet(draft(bench, weightKg: 50), position: 3)
+        let current = try store.completeSet(draft(bench, weightKg: 40), position: 1)
+        #expect(current.sets.map(\.position) == [1, 3])
+        #expect(current.sets.map(\.weightKg) == [40, 50])
+    }
+
     @Test func deletedLiveWorkoutFreesStart() throws {
         let store = try seeded()
         let started = try store.startWorkout(name: "W", templateID: nil)

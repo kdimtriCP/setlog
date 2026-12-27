@@ -45,12 +45,38 @@ struct RestTimerTests {
     }
 
     @Test func templateRestWinsOverExerciseDefault() {
-        let workoutExercise = Self.current(sets: []).exercises[0]
         let bench = Self.exercise("bench", rest: 90)
-        #expect(RestTimer.duration(of: workoutExercise, exercise: bench, template: Self.template(restSec: 150)) == 150)
-        #expect(RestTimer.duration(of: workoutExercise, exercise: bench, template: Self.template(restSec: 0)) == 90)
-        #expect(RestTimer.duration(of: workoutExercise, exercise: bench, template: nil) == 90)
-        #expect(RestTimer.duration(of: workoutExercise, exercise: nil, template: nil) == 0)
+        #expect(RestTimer.duration(item: Self.template(restSec: 150).items[0], exercise: bench) == 150)
+        #expect(RestTimer.duration(item: Self.template(restSec: 0).items[0], exercise: bench) == 90)
+        #expect(RestTimer.duration(item: nil, exercise: bench) == 90)
+        #expect(RestTimer.duration(item: nil, exercise: nil) == 0)
+    }
+
+    @Test func adjustmentMovesOnlyItsOwnSet() {
+        let t = Self.started
+        let current = Self.current(sets: [Self.set("s1", exercise: "we1", completedAt: t)])
+        let bench = [Self.exercise("bench", rest: 90)]
+        func end(_ adjustment: RestAdjustment) -> Date? {
+            RestTimer.end(current, exercises: bench, template: nil, adjustment: adjustment)
+        }
+        #expect(end(RestAdjustment(setID: "s1", seconds: 15)) == t.addingTimeInterval(105))
+        #expect(end(RestAdjustment(setID: "s1", seconds: -30)) == t.addingTimeInterval(60))
+        #expect(end(RestAdjustment(setID: "s1", skipped: true)) == nil)
+        #expect(end(RestAdjustment(setID: "s0", seconds: 15, skipped: true)) == t.addingTimeInterval(90))
+    }
+
+    @Test func templateRestFollowsReorderedExercise() {
+        let base = Self.current(sets: [Self.set("s1", exercise: "we1", completedAt: Self.started)])
+        let reordered = CurrentWorkout(
+            workout: base.workout,
+            exercises: [
+                WorkoutExercise(id: "we2", workoutID: "w", exerciseID: "row", position: 1, supersetGroup: 0, notes: ""),
+                WorkoutExercise(id: "we1", workoutID: "w", exerciseID: "bench", position: 2, supersetGroup: 0, notes: ""),
+            ],
+            sets: base.sets
+        )
+        let end = RestTimer.end(reordered, exercises: [Self.exercise("bench", rest: 90)], template: Self.template(restSec: 150))
+        #expect(end == Self.started.addingTimeInterval(150))
     }
 
     @Test func noRestMeansNoTimer() {
