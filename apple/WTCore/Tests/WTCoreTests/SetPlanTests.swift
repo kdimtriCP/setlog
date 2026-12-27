@@ -39,6 +39,15 @@ struct SetPlanTests {
         #expect(rowing.map(\.distanceM) == [1200])
     }
 
+    @Test func previousIsMatchedByPosition() {
+        let last = LastSets(exerciseID: "x", workoutDate: .now, sets: [
+            .done(2, weightKg: 60, reps: 8), .done(3, weightKg: 65, reps: 6),
+        ])
+        let sets = Array(repeating: TemplateSet(reps: 5), count: 4)
+        #expect(SetPlan.build(item: item(sets), kind: .weightReps, last: last).map(\.weightKg) == [65, 60, 65, 65])
+        #expect(SetPlan.build(item: nil, kind: .weightReps, last: last).map(\.last?.position) == [2, 3])
+    }
+
     @Test func exerciseOutsideTemplateRepeatsLastWorkoutOrGetsOneEmptyRow() {
         let last = LastSets(exerciseID: "x", workoutDate: .now, sets: [
             .done(1, weightKg: 50, reps: 5), .done(2, type: .failure, weightKg: 55, reps: 4),

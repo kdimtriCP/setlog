@@ -176,7 +176,7 @@ struct SetForm: View {
     }
 
     private var fields: [SetField] {
-        SetEntry.fields(for: edit.exercise.kind)
+        SetSummary.fields(for: edit.exercise.kind)
     }
 
     private var parsed: SetEntry? {
@@ -191,12 +191,19 @@ struct SetForm: View {
                 Section {
                     ForEach(fields, id: \.self) { field in
                         LabeledContent(title(field)) {
-                            TextField(title(field), text: Binding(
-                                get: { texts[field] ?? "" },
-                                set: { texts[field] = $0 }
-                            ))
-                            .keyboardType(field == .weight || field == .distance ? .decimalPad : .numberPad)
-                            .multilineTextAlignment(.trailing)
+                            if field == .duration {
+                                DurationField(seconds: Binding(
+                                    get: { Int(texts[field] ?? "") ?? 0 },
+                                    set: { texts[field] = "\($0)" }
+                                ))
+                            } else {
+                                TextField(title(field), text: Binding(
+                                    get: { texts[field] ?? "" },
+                                    set: { texts[field] = $0 }
+                                ))
+                                .keyboardType(field == .weight || field == .distance ? .decimalPad : .numberPad)
+                                .multilineTextAlignment(.trailing)
+                            }
                         }
                     }
                 }
@@ -236,7 +243,7 @@ struct SetForm: View {
         switch field {
         case .weight: "Вес, кг"
         case .reps: "Повторы"
-        case .duration: "Время, с"
+        case .duration: "Время"
         case .distance: "Дистанция, м"
         }
     }
@@ -288,16 +295,20 @@ struct NotesForm: View {
 }
 
 enum SetSummary {
+    static func fields(for kind: ExerciseKind) -> [SetField] {
+        kind == .distanceDuration ? [.duration, .distance] : SetEntry.fields(for: kind)
+    }
+
     static func text(_ set: WorkoutSet, kind: ExerciseKind) -> String {
-        let parts = SetEntry.fields(for: kind).map { field -> String in
+        let parts = fields(for: kind).map { field -> String in
             switch field {
             case .weight: "\(set.weightKg.formatted(.number.precision(.fractionLength(0 ... 2)))) кг"
             case .reps: "\(set.reps)"
-            case .duration: String(format: "%d:%02d", set.durationSec / 60, set.durationSec % 60)
+            case .duration: DurationText.format(set.durationSec)
             case .distance: "\(set.distanceM.formatted(.number.precision(.fractionLength(0)))) м"
             }
         }
-        var text = parts.joined(separator: " × ")
+        var text = parts.joined(separator: kind == .distanceDuration ? ", " : " × ")
         if set.type != .normal {
             text += " \(set.type.label)"
         }

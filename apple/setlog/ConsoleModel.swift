@@ -7,6 +7,7 @@ import WTCore
 final class ConsoleModel {
     private(set) var exercises: [Exercise] = []
     private(set) var templates: [Template] = []
+    private(set) var lastFinished: [String: LastSets] = [:]
     private(set) var history: [HistoryDay] = []
     private(set) var workout: WorkoutDetail?
     var error: String?
@@ -25,6 +26,7 @@ final class ConsoleModel {
         do {
             exercises = try store.exercises()
             templates = try store.templates()
+            lastFinished = try store.lastFinishedSets()
             history = try store.history(calendar: .current)
             if let id = workout?.workout.id {
                 workout = try store.workoutDetail(id: id)

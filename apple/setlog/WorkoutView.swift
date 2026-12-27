@@ -57,6 +57,7 @@ struct WorkoutView: View {
     @Environment(WorkoutModel.self) private var model
     @State private var adding = false
     @State private var confirming = false
+    @State private var updating = false
     @State private var ordering = false
     @State private var editingNotes: NotesEdit?
     @State private var removing: SetTable?
@@ -115,7 +116,13 @@ struct WorkoutView: View {
                     confirming = true
                 }
                 .confirmationDialog("Тренировка", isPresented: $confirming) {
-                    Button("Завершить") { model.finish() }
+                    Button("Завершить") {
+                        if model.templateChanges.isEmpty {
+                            model.finish()
+                        } else {
+                            updating = true
+                        }
+                    }
                     Button("Отменить тренировку", role: .destructive) { model.cancel() }
                     Button("Назад", role: .cancel) {}
                 } message: {
@@ -140,6 +147,9 @@ struct WorkoutView: View {
         }
         .sheet(isPresented: $adding) {
             AddExerciseView()
+        }
+        .sheet(isPresented: $updating) {
+            TemplateUpdateView()
         }
         .sheet(isPresented: $ordering) {
             ExerciseOrderView()
