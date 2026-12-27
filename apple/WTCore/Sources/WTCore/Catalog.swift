@@ -188,6 +188,28 @@ extension Exercise {
     }
 }
 
+extension TemplateSet {
+    public init(_ proto: Setlog_V1_TemplateSet) {
+        self.init(
+            type: SetType(rawValue: proto.type.rawValue) ?? .normal,
+            weightKg: proto.weightKg,
+            reps: Int(proto.reps),
+            durationSec: Int(proto.durationSec),
+            distanceM: proto.distanceM
+        )
+    }
+
+    public var proto: Setlog_V1_TemplateSet {
+        var proto = Setlog_V1_TemplateSet()
+        proto.type = Setlog_V1_SetType(rawValue: type.rawValue)!
+        proto.weightKg = weightKg
+        proto.reps = Int32(reps)
+        proto.durationSec = Int32(durationSec)
+        proto.distanceM = distanceM
+        return proto
+    }
+}
+
 extension TemplateItem {
     public init(_ proto: Setlog_V1_TemplateItem) {
         self.init(
@@ -199,6 +221,9 @@ extension TemplateItem {
             supersetGroup: Int(proto.supersetGroup),
             notes: proto.notes
         )
+        if !proto.sets.isEmpty {
+            sets = proto.sets.map { TemplateSet($0) }
+        }
     }
 
     public var proto: Setlog_V1_TemplateItem {
@@ -207,6 +232,7 @@ extension TemplateItem {
         proto.position = Int32(position)
         proto.targetSets = Int32(targetSets)
         proto.targetReps = Int32(targetReps)
+        proto.sets = sets.map(\.proto)
         proto.restSec = Int32(restSec)
         proto.supersetGroup = Int32(supersetGroup)
         proto.notes = notes
