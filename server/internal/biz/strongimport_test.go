@@ -302,14 +302,33 @@ func TestImportTemplatesFromHistory(t *testing.T) {
 	require.Equal(t, []mapped{
 		{time.Date(2026, 9, 2, 10, 0, 0, 0, time.UTC), setlog.KindTemplate, setlog.Template{
 			ID: importID("template", "pull"), Name: "pull", Position: 1,
-			Items: []setlog.TemplateItem{{ExerciseID: exerciseID("Row"), Position: 1, TargetSets: 2, TargetReps: 10}},
+			Items: []setlog.TemplateItem{{
+				ExerciseID: exerciseID("Row"), Position: 1, TargetSets: 2, TargetReps: 10,
+				Sets: []setlog.TemplateSet{
+					{Type: setlog.SetTypeNormal, WeightKg: 60, Reps: 10},
+					{Type: setlog.SetTypeNormal, WeightKg: 60, Reps: 10},
+				},
+			}},
 		}},
 		{time.Date(2026, 9, 3, 10, 0, 0, 0, time.UTC), setlog.KindTemplate, setlog.Template{
 			ID: importID("template", "push"), Name: "push", Position: 2,
 			Items: []setlog.TemplateItem{
-				{ExerciseID: exerciseID("Bench"), Position: 1, TargetSets: 4, TargetReps: 8},
-				{ExerciseID: exerciseID("Dips"), Position: 2},
-				{ExerciseID: exerciseID("Press"), Position: 3, TargetSets: 3, TargetReps: 6},
+				{ExerciseID: exerciseID("Bench"), Position: 1, TargetSets: 4, TargetReps: 8, Sets: []setlog.TemplateSet{
+					{Type: setlog.SetTypeWarmup, WeightKg: 40, Reps: 10},
+					{Type: setlog.SetTypeNormal, WeightKg: 40, Reps: 5},
+					{Type: setlog.SetTypeNormal, WeightKg: 40, Reps: 5},
+					{Type: setlog.SetTypeDrop, WeightKg: 40, Reps: 8},
+					{Type: setlog.SetTypeFailure, WeightKg: 40, Reps: 8},
+				}},
+				{ExerciseID: exerciseID("Dips"), Position: 2, Sets: []setlog.TemplateSet{
+					{Type: setlog.SetTypeWarmup, WeightKg: 40, Reps: 10},
+					{Type: setlog.SetTypeWarmup, WeightKg: 40, Reps: 10},
+				}},
+				{ExerciseID: exerciseID("Press"), Position: 3, TargetSets: 3, TargetReps: 6, Sets: []setlog.TemplateSet{
+					{Type: setlog.SetTypeNormal, WeightKg: 40, Reps: 6},
+					{Type: setlog.SetTypeNormal, WeightKg: 40, Reps: 8},
+					{Type: setlog.SetTypeNormal, WeightKg: 40, Reps: 6},
+				}},
 			},
 		}},
 	}, mappedOf(events[len(events)-2:]))

@@ -50,6 +50,34 @@ struct CatalogTests {
         #expect(Template(template.proto) == template)
     }
 
+    @Test func templateSetsRoundTripAndFeedWatchTargets() {
+        let item = TemplateItem(
+            exerciseID: "bench",
+            position: 1,
+            sets: [
+                TemplateSet(type: .warmup, weightKg: 40, reps: 12),
+                TemplateSet(weightKg: 62.5, reps: 8),
+                TemplateSet(type: .failure, durationSec: 600, distanceM: 2000.5),
+            ],
+            restSec: 0,
+            supersetGroup: 0,
+            notes: ""
+        )
+        #expect(item.proto.targetSets == 3)
+        #expect(item.proto.targetReps == 8)
+        #expect(TemplateItem(item.proto) == item)
+    }
+
+    @Test func itemWithoutSetsExpandsTargets() {
+        let old = Setlog_V1_TemplateItem.with {
+            $0.exerciseID = "bench"
+            $0.targetSets = 3
+            $0.targetReps = 8
+        }
+        #expect(TemplateItem(old).sets == Array(repeating: TemplateSet(reps: 8), count: 3))
+        #expect(TemplateItem(Setlog_V1_TemplateItem()).sets.isEmpty)
+    }
+
     @Test func unspecifiedKindIsRejected() {
         let proto = Setlog_V1_Exercise.with { $0.id = "bench" }
         #expect(throws: WatchStoreError.malformedProto("exercise bench: kind 0")) {

@@ -37,7 +37,7 @@ enum Replica {
         try decode(db, "SELECT bytes FROM (\(visibleSets)) ORDER BY workout_exercise_id, position, id")
     }
 
-    static func lastSets(in db: Database) throws -> [Setlog_V1_LastSets] {
+    static func lastSets(finishedOnly: Bool = false, in db: Database) throws -> [Setlog_V1_LastSets] {
         let rows = try Row.fetchAll(db, sql: """
         SELECT w.bytes AS workout, we.exercise_id, s.bytes AS sets
         FROM (\(visibleSets)) s
@@ -51,6 +51,9 @@ enum Replica {
         for row in rows {
             let exerciseID: String = row["exercise_id"]
             let workout = try Setlog_V1_Workout(serializedBytes: row["workout"] as Data)
+            if finishedOnly, !workout.hasFinishedAt {
+                continue
+            }
             let set = try Setlog_V1_Set(serializedBytes: row["sets"] as Data)
             if let last = workoutOf[exerciseID], !later(workout, than: last) {
                 if last.id == workout.id {

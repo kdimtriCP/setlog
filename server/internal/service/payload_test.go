@@ -188,7 +188,13 @@ func TestEncodePayloadRoundTrip(t *testing.T) {
 			ID: "tpl-1", Name: "legs", Position: 2, Archived: true,
 			Items: []setlog.TemplateItem{
 				{ExerciseID: "ex-2", Position: 3, TargetSets: 4, TargetReps: 5, RestSec: 180, SupersetGroup: 6, Notes: "heavy"},
-				{ExerciseID: "ex-1", Position: 7, TargetSets: 8, TargetReps: 9, RestSec: 90, SupersetGroup: 10},
+				{
+					ExerciseID: "ex-1", Position: 7, TargetSets: 8, TargetReps: 9, RestSec: 90, SupersetGroup: 10,
+					Sets: []setlog.TemplateSet{
+						{Type: setlog.SetTypeWarmup, WeightKg: 42.5, Reps: 11, DurationSec: 40, DistanceM: 1200.5},
+						{Type: setlog.SetTypeNormal},
+					},
+				},
 			},
 		}},
 		{setlog.KindWorkout, setlog.Workout{

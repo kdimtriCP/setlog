@@ -280,6 +280,13 @@ public final class PhoneStore: Sendable {
         }
     }
 
+    public func lastFinishedSets() throws -> [String: LastSets] {
+        try db.read { db in
+            let all = try Replica.lastSets(finishedOnly: true, in: db).map { try LastSets($0) }
+            return Dictionary(uniqueKeysWithValues: all.map { ($0.exerciseID, $0) })
+        }
+    }
+
     public func applyRelayed(_ events: [Setlog_V1_Event]) throws {
         try db.write { db in
             for event in events where try Self.apply(event, in: db) {
