@@ -9,9 +9,12 @@ enum BugReport {
         (try? Keychain.token(account: "troublemaker")) ?? ""
     }
 
+    static var screen = "Тренировка"
+
     static func start() {
         let token = token
         if !token.isEmpty {
+            Troublemaker.context = { ["screen": screen] }
             Troublemaker.start(endpoint: endpoint, token: token)
         }
     }
