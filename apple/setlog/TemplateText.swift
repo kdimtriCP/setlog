@@ -37,15 +37,14 @@ enum TemplateText {
             let weight = weighted && !noWeight ? "\(weight(set.weightKg, kind: kind)) × " : ""
             return "\(mark(set.type))\(weight)\(count(set.reps))"
         }
-        return rows.joined(separator: ", ") + (weighted && !noWeight ? " кг" : "") + tail
+        return rows.joined(separator: "; ") + (weighted && !noWeight ? " кг" : "") + tail
     }
 
     static func previous(_ set: TemplateSet, kind: ExerciseKind) -> String {
         if isCardio(kind) {
             return cardio(set, kind: kind)
         }
-        let weight = SetEntry.fields(for: kind).contains(.weight) ? "\(weight(set.weightKg, kind: kind)) × " : ""
-        return weight + count(set.reps)
+        return (set.weightKg > 0 ? "\(weight(set.weightKg, kind: kind)) × " : "") + count(set.reps)
     }
 
     static func change(_ change: TemplateChange) -> String {
@@ -57,7 +56,19 @@ enum TemplateText {
         {
             return "\(weight(old.weightKg, kind: kind)) → \(weight(new.weightKg, kind: kind)) кг"
         }
-        return "\(sets(change.old, kind: kind)) → \(sets(change.new, kind: kind))"
+        let unit = change.new.contains { $0.weightKg > 0 } ? " кг" : ""
+        let rows = change.new.enumerated().compactMap { index, new -> String? in
+            guard index < change.old.count else {
+                return "подход \(index + 1): добавлен \(previous(new, kind: kind))\(unit)"
+            }
+            let old = change.old[index]
+            guard new != old else {
+                return nil
+            }
+            let text = "\(previous(old, kind: kind)) → \(previous(new, kind: kind))\(unit)"
+            return change.new.count > 1 ? "подход \(index + 1): \(text)" : text
+        }
+        return rows.joined(separator: "\n")
     }
 
     static func mark(_ type: SetType) -> String {
