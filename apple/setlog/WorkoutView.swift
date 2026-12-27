@@ -86,6 +86,11 @@ struct WorkoutView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .top) {
+            if let workout = model.current?.workout {
+                LiveRow(startedAt: workout.startedAt, state: model.activityState, staleAt: model.heartRate?.staleAt)
+            }
+        }
         .navigationTitle(model.current?.workout.name ?? "")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -102,6 +107,21 @@ struct WorkoutView: View {
         .sheet(isPresented: $adding) {
             AddExerciseView()
         }
+    }
+}
+
+struct LiveRow: View {
+    let startedAt: Date
+    let state: WorkoutActivity.ContentState
+    let staleAt: Date?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            MetricsRow(state: state, startedAt: startedAt, isStale: staleAt.map { $0 <= context.date } ?? false)
+        }
+        .padding()
+        .glassEffect(in: .rect(cornerRadius: 24))
+        .padding(.horizontal)
     }
 }
 

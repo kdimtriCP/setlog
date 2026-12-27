@@ -12,10 +12,12 @@ final class ConsoleModel {
     var error: String?
     private let store: PhoneStore
     private let link: PhoneLink
+    private let health: HealthWorkout
 
-    init(store: PhoneStore, link: PhoneLink) {
+    init(store: PhoneStore, link: PhoneLink, health: HealthWorkout) {
         self.store = store
         self.link = link
+        self.health = health
         reload()
     }
 
@@ -97,7 +99,11 @@ final class ConsoleModel {
     }
 
     func deleteWorkout(id: String) {
-        edit { try store.deleteWorkout(id: id) }
+        edit {
+            if let uuid = try store.deleteWorkout(id: id) {
+                health.delete(uuid: uuid)
+            }
+        }
     }
 
     private func edit(_ body: () throws -> Void) {
