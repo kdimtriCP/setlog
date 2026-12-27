@@ -144,6 +144,26 @@ public nonisolated struct Setlog_V1_Exercise: Sendable {
   public init() {}
 }
 
+public nonisolated struct Setlog_V1_TemplateSet: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var type: Setlog_V1_SetType = .unspecified
+
+  public var weightKg: Double = 0
+
+  public var reps: Int32 = 0
+
+  public var durationSec: Int32 = 0
+
+  public var distanceM: Double = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public nonisolated struct Setlog_V1_TemplateItem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -162,6 +182,8 @@ public nonisolated struct Setlog_V1_TemplateItem: Sendable {
   public var supersetGroup: Int32 = 0
 
   public var notes: String = String()
+
+  public var sets: [Setlog_V1_TemplateSet] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -362,9 +384,59 @@ nonisolated extension Setlog_V1_Exercise: SwiftProtobuf.Message, SwiftProtobuf._
   }
 }
 
+nonisolated extension Setlog_V1_TemplateSet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".TemplateSet"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}type\0\u{3}weight_kg\0\u{1}reps\0\u{3}duration_sec\0\u{3}distance_m\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.type) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.weightKg) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.reps) }()
+      case 4: try { try decoder.decodeSingularInt32Field(value: &self.durationSec) }()
+      case 5: try { try decoder.decodeSingularDoubleField(value: &self.distanceM) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.type != .unspecified {
+      try visitor.visitSingularEnumField(value: self.type, fieldNumber: 1)
+    }
+    if self.weightKg.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.weightKg, fieldNumber: 2)
+    }
+    if self.reps != 0 {
+      try visitor.visitSingularInt32Field(value: self.reps, fieldNumber: 3)
+    }
+    if self.durationSec != 0 {
+      try visitor.visitSingularInt32Field(value: self.durationSec, fieldNumber: 4)
+    }
+    if self.distanceM.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.distanceM, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Setlog_V1_TemplateSet, rhs: Setlog_V1_TemplateSet) -> Bool {
+    if lhs.type != rhs.type {return false}
+    if lhs.weightKg != rhs.weightKg {return false}
+    if lhs.reps != rhs.reps {return false}
+    if lhs.durationSec != rhs.durationSec {return false}
+    if lhs.distanceM != rhs.distanceM {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Setlog_V1_TemplateItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TemplateItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}exercise_id\0\u{1}position\0\u{3}target_sets\0\u{3}target_reps\0\u{3}rest_sec\0\u{3}superset_group\0\u{1}notes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}exercise_id\0\u{1}position\0\u{3}target_sets\0\u{3}target_reps\0\u{3}rest_sec\0\u{3}superset_group\0\u{1}notes\0\u{1}sets\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -379,6 +451,7 @@ nonisolated extension Setlog_V1_TemplateItem: SwiftProtobuf.Message, SwiftProtob
       case 5: try { try decoder.decodeSingularInt32Field(value: &self.restSec) }()
       case 6: try { try decoder.decodeSingularInt32Field(value: &self.supersetGroup) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.notes) }()
+      case 8: try { try decoder.decodeRepeatedMessageField(value: &self.sets) }()
       default: break
       }
     }
@@ -406,6 +479,9 @@ nonisolated extension Setlog_V1_TemplateItem: SwiftProtobuf.Message, SwiftProtob
     if !self.notes.isEmpty {
       try visitor.visitSingularStringField(value: self.notes, fieldNumber: 7)
     }
+    if !self.sets.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.sets, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -417,6 +493,7 @@ nonisolated extension Setlog_V1_TemplateItem: SwiftProtobuf.Message, SwiftProtob
     if lhs.restSec != rhs.restSec {return false}
     if lhs.supersetGroup != rhs.supersetGroup {return false}
     if lhs.notes != rhs.notes {return false}
+    if lhs.sets != rhs.sets {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -230,6 +230,82 @@ func (x *Exercise) GetArchived() bool {
 	return false
 }
 
+type TemplateSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          SetType                `protobuf:"varint,1,opt,name=type,proto3,enum=setlog.v1.SetType" json:"type,omitempty"`
+	WeightKg      float64                `protobuf:"fixed64,2,opt,name=weight_kg,json=weightKg,proto3" json:"weight_kg,omitempty"`
+	Reps          int32                  `protobuf:"varint,3,opt,name=reps,proto3" json:"reps,omitempty"`
+	DurationSec   int32                  `protobuf:"varint,4,opt,name=duration_sec,json=durationSec,proto3" json:"duration_sec,omitempty"`
+	DistanceM     float64                `protobuf:"fixed64,5,opt,name=distance_m,json=distanceM,proto3" json:"distance_m,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TemplateSet) Reset() {
+	*x = TemplateSet{}
+	mi := &file_setlog_v1_domain_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TemplateSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TemplateSet) ProtoMessage() {}
+
+func (x *TemplateSet) ProtoReflect() protoreflect.Message {
+	mi := &file_setlog_v1_domain_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TemplateSet.ProtoReflect.Descriptor instead.
+func (*TemplateSet) Descriptor() ([]byte, []int) {
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *TemplateSet) GetType() SetType {
+	if x != nil {
+		return x.Type
+	}
+	return SetType_SET_TYPE_UNSPECIFIED
+}
+
+func (x *TemplateSet) GetWeightKg() float64 {
+	if x != nil {
+		return x.WeightKg
+	}
+	return 0
+}
+
+func (x *TemplateSet) GetReps() int32 {
+	if x != nil {
+		return x.Reps
+	}
+	return 0
+}
+
+func (x *TemplateSet) GetDurationSec() int32 {
+	if x != nil {
+		return x.DurationSec
+	}
+	return 0
+}
+
+func (x *TemplateSet) GetDistanceM() float64 {
+	if x != nil {
+		return x.DistanceM
+	}
+	return 0
+}
+
 type TemplateItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ExerciseId    string                 `protobuf:"bytes,1,opt,name=exercise_id,json=exerciseId,proto3" json:"exercise_id,omitempty"`
@@ -239,13 +315,14 @@ type TemplateItem struct {
 	RestSec       int32                  `protobuf:"varint,5,opt,name=rest_sec,json=restSec,proto3" json:"rest_sec,omitempty"`
 	SupersetGroup int32                  `protobuf:"varint,6,opt,name=superset_group,json=supersetGroup,proto3" json:"superset_group,omitempty"`
 	Notes         string                 `protobuf:"bytes,7,opt,name=notes,proto3" json:"notes,omitempty"`
+	Sets          []*TemplateSet         `protobuf:"bytes,8,rep,name=sets,proto3" json:"sets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TemplateItem) Reset() {
 	*x = TemplateItem{}
-	mi := &file_setlog_v1_domain_proto_msgTypes[1]
+	mi := &file_setlog_v1_domain_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +334,7 @@ func (x *TemplateItem) String() string {
 func (*TemplateItem) ProtoMessage() {}
 
 func (x *TemplateItem) ProtoReflect() protoreflect.Message {
-	mi := &file_setlog_v1_domain_proto_msgTypes[1]
+	mi := &file_setlog_v1_domain_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +347,7 @@ func (x *TemplateItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TemplateItem.ProtoReflect.Descriptor instead.
 func (*TemplateItem) Descriptor() ([]byte, []int) {
-	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{1}
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *TemplateItem) GetExerciseId() string {
@@ -322,6 +399,13 @@ func (x *TemplateItem) GetNotes() string {
 	return ""
 }
 
+func (x *TemplateItem) GetSets() []*TemplateSet {
+	if x != nil {
+		return x.Sets
+	}
+	return nil
+}
+
 type Template struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -335,7 +419,7 @@ type Template struct {
 
 func (x *Template) Reset() {
 	*x = Template{}
-	mi := &file_setlog_v1_domain_proto_msgTypes[2]
+	mi := &file_setlog_v1_domain_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -347,7 +431,7 @@ func (x *Template) String() string {
 func (*Template) ProtoMessage() {}
 
 func (x *Template) ProtoReflect() protoreflect.Message {
-	mi := &file_setlog_v1_domain_proto_msgTypes[2]
+	mi := &file_setlog_v1_domain_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -360,7 +444,7 @@ func (x *Template) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Template.ProtoReflect.Descriptor instead.
 func (*Template) Descriptor() ([]byte, []int) {
-	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{2}
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Template) GetId() string {
@@ -413,7 +497,7 @@ type Workout struct {
 
 func (x *Workout) Reset() {
 	*x = Workout{}
-	mi := &file_setlog_v1_domain_proto_msgTypes[3]
+	mi := &file_setlog_v1_domain_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -425,7 +509,7 @@ func (x *Workout) String() string {
 func (*Workout) ProtoMessage() {}
 
 func (x *Workout) ProtoReflect() protoreflect.Message {
-	mi := &file_setlog_v1_domain_proto_msgTypes[3]
+	mi := &file_setlog_v1_domain_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -438,7 +522,7 @@ func (x *Workout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Workout.ProtoReflect.Descriptor instead.
 func (*Workout) Descriptor() ([]byte, []int) {
-	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{3}
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Workout) GetId() string {
@@ -504,7 +588,7 @@ type WorkoutExercise struct {
 
 func (x *WorkoutExercise) Reset() {
 	*x = WorkoutExercise{}
-	mi := &file_setlog_v1_domain_proto_msgTypes[4]
+	mi := &file_setlog_v1_domain_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -516,7 +600,7 @@ func (x *WorkoutExercise) String() string {
 func (*WorkoutExercise) ProtoMessage() {}
 
 func (x *WorkoutExercise) ProtoReflect() protoreflect.Message {
-	mi := &file_setlog_v1_domain_proto_msgTypes[4]
+	mi := &file_setlog_v1_domain_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -529,7 +613,7 @@ func (x *WorkoutExercise) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkoutExercise.ProtoReflect.Descriptor instead.
 func (*WorkoutExercise) Descriptor() ([]byte, []int) {
-	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{4}
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *WorkoutExercise) GetId() string {
@@ -592,7 +676,7 @@ type Set struct {
 
 func (x *Set) Reset() {
 	*x = Set{}
-	mi := &file_setlog_v1_domain_proto_msgTypes[5]
+	mi := &file_setlog_v1_domain_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -604,7 +688,7 @@ func (x *Set) String() string {
 func (*Set) ProtoMessage() {}
 
 func (x *Set) ProtoReflect() protoreflect.Message {
-	mi := &file_setlog_v1_domain_proto_msgTypes[5]
+	mi := &file_setlog_v1_domain_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -617,7 +701,7 @@ func (x *Set) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Set.ProtoReflect.Descriptor instead.
 func (*Set) Descriptor() ([]byte, []int) {
-	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{5}
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Set) GetId() string {
@@ -702,7 +786,14 @@ const file_setlog_v1_domain_proto_rawDesc = "" +
 	"\x10default_rest_sec\x18\x04 \x01(\x05R\x0edefaultRestSec\x12$\n" +
 	"\x0eweight_step_kg\x18\x05 \x01(\x01R\fweightStepKg\x12\x14\n" +
 	"\x05notes\x18\x06 \x01(\tR\x05notes\x12\x1a\n" +
-	"\barchived\x18\a \x01(\bR\barchived\"\xe5\x01\n" +
+	"\barchived\x18\a \x01(\bR\barchived\"\xa8\x01\n" +
+	"\vTemplateSet\x12&\n" +
+	"\x04type\x18\x01 \x01(\x0e2\x12.setlog.v1.SetTypeR\x04type\x12\x1b\n" +
+	"\tweight_kg\x18\x02 \x01(\x01R\bweightKg\x12\x12\n" +
+	"\x04reps\x18\x03 \x01(\x05R\x04reps\x12!\n" +
+	"\fduration_sec\x18\x04 \x01(\x05R\vdurationSec\x12\x1d\n" +
+	"\n" +
+	"distance_m\x18\x05 \x01(\x01R\tdistanceM\"\x91\x02\n" +
 	"\fTemplateItem\x12\x1f\n" +
 	"\vexercise_id\x18\x01 \x01(\tR\n" +
 	"exerciseId\x12\x1a\n" +
@@ -713,7 +804,8 @@ const file_setlog_v1_domain_proto_rawDesc = "" +
 	"targetReps\x12\x19\n" +
 	"\brest_sec\x18\x05 \x01(\x05R\arestSec\x12%\n" +
 	"\x0esuperset_group\x18\x06 \x01(\x05R\rsupersetGroup\x12\x14\n" +
-	"\x05notes\x18\a \x01(\tR\x05notes\"\x95\x01\n" +
+	"\x05notes\x18\a \x01(\tR\x05notes\x12*\n" +
+	"\x04sets\x18\b \x03(\v2\x16.setlog.v1.TemplateSetR\x04sets\"\x95\x01\n" +
 	"\bTemplate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -781,30 +873,33 @@ func file_setlog_v1_domain_proto_rawDescGZIP() []byte {
 }
 
 var file_setlog_v1_domain_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_setlog_v1_domain_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_setlog_v1_domain_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_setlog_v1_domain_proto_goTypes = []any{
 	(ExerciseKind)(0),             // 0: setlog.v1.ExerciseKind
 	(SetType)(0),                  // 1: setlog.v1.SetType
 	(*Exercise)(nil),              // 2: setlog.v1.Exercise
-	(*TemplateItem)(nil),          // 3: setlog.v1.TemplateItem
-	(*Template)(nil),              // 4: setlog.v1.Template
-	(*Workout)(nil),               // 5: setlog.v1.Workout
-	(*WorkoutExercise)(nil),       // 6: setlog.v1.WorkoutExercise
-	(*Set)(nil),                   // 7: setlog.v1.Set
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*TemplateSet)(nil),           // 3: setlog.v1.TemplateSet
+	(*TemplateItem)(nil),          // 4: setlog.v1.TemplateItem
+	(*Template)(nil),              // 5: setlog.v1.Template
+	(*Workout)(nil),               // 6: setlog.v1.Workout
+	(*WorkoutExercise)(nil),       // 7: setlog.v1.WorkoutExercise
+	(*Set)(nil),                   // 8: setlog.v1.Set
+	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
 }
 var file_setlog_v1_domain_proto_depIdxs = []int32{
 	0, // 0: setlog.v1.Exercise.kind:type_name -> setlog.v1.ExerciseKind
-	3, // 1: setlog.v1.Template.items:type_name -> setlog.v1.TemplateItem
-	8, // 2: setlog.v1.Workout.started_at:type_name -> google.protobuf.Timestamp
-	8, // 3: setlog.v1.Workout.finished_at:type_name -> google.protobuf.Timestamp
-	1, // 4: setlog.v1.Set.type:type_name -> setlog.v1.SetType
-	8, // 5: setlog.v1.Set.completed_at:type_name -> google.protobuf.Timestamp
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	1, // 1: setlog.v1.TemplateSet.type:type_name -> setlog.v1.SetType
+	3, // 2: setlog.v1.TemplateItem.sets:type_name -> setlog.v1.TemplateSet
+	4, // 3: setlog.v1.Template.items:type_name -> setlog.v1.TemplateItem
+	9, // 4: setlog.v1.Workout.started_at:type_name -> google.protobuf.Timestamp
+	9, // 5: setlog.v1.Workout.finished_at:type_name -> google.protobuf.Timestamp
+	1, // 6: setlog.v1.Set.type:type_name -> setlog.v1.SetType
+	9, // 7: setlog.v1.Set.completed_at:type_name -> google.protobuf.Timestamp
+	8, // [8:8] is the sub-list for method output_type
+	8, // [8:8] is the sub-list for method input_type
+	8, // [8:8] is the sub-list for extension type_name
+	8, // [8:8] is the sub-list for extension extendee
+	0, // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_setlog_v1_domain_proto_init() }
@@ -818,7 +913,7 @@ func file_setlog_v1_domain_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_setlog_v1_domain_proto_rawDesc), len(file_setlog_v1_domain_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -78,8 +78,10 @@ func dump(t *testing.T, db *sql.DB) []string {
 	t.Helper()
 
 	var out []string
-	for _, table := range []string{"exercises", "templates", "template_items", "workouts", "workout_exercises", "sets"} {
-		rows, err := db.Query("SELECT * FROM " + table + " ORDER BY 1, 2")
+	for _, table := range []string{
+		"exercises", "templates", "template_items", "template_item_sets", "workouts", "workout_exercises", "sets",
+	} {
+		rows, err := db.Query("SELECT * FROM " + table + " ORDER BY 1, 2, 3")
 		require.NoError(t, err)
 		cols, err := rows.Columns()
 		require.NoError(t, err)
@@ -103,7 +105,7 @@ func dump(t *testing.T, db *sql.DB) []string {
 func legs(name string, exerciseIDs ...string) setlog.Template {
 	items := make([]setlog.TemplateItem, 0, len(exerciseIDs))
 	for _, id := range exerciseIDs {
-		items = append(items, setlog.TemplateItem{ExerciseID: id})
+		items = append(items, setlog.TemplateItem{ExerciseID: id, Sets: []setlog.TemplateSet{{Reps: 5}, {Reps: 6}}})
 	}
 
 	return setlog.Template{ID: "tpl-1", Name: name, Items: items}
@@ -144,7 +146,10 @@ func TestUpsertWritesEveryField(t *testing.T) {
 		upsert("t1", setlog.KindTemplate, at(1), setlog.Template{
 			ID: "tpl-1", Name: "legs", Position: 2, Archived: true, Items: []setlog.TemplateItem{{
 				ExerciseID: "ex-1", Position: 1, TargetSets: 3, TargetReps: 8, RestSec: 120,
-				SupersetGroup: 4, Notes: "top set",
+				SupersetGroup: 4, Notes: "top set", Sets: []setlog.TemplateSet{
+					{Type: setlog.SetTypeWarmup, WeightKg: 42.5, Reps: 10, DurationSec: 40, DistanceM: 1200.5},
+					{Type: setlog.SetTypeNormal, WeightKg: 60, Reps: 8},
+				},
 			}},
 		}),
 		upsert("w1", setlog.KindWorkout, at(1), setlog.Workout{
@@ -165,6 +170,8 @@ func TestUpsertWritesEveryField(t *testing.T) {
 		fmt.Sprintf("exercises [ex-1 %d x1 0 squat 5 180 2.5 low bar 1]", x),
 		fmt.Sprintf("templates [tpl-1 %d t1 0 legs 2 1]", x),
 		"template_items [tpl-1 0 ex-1 1 3 8 120 4 top set]",
+		"template_item_sets [tpl-1 0 0 2 42.5 10 40 1200.5]",
+		"template_item_sets [tpl-1 0 1 1 60 8 0 0]",
 		fmt.Sprintf("workouts [w-1 %d w1 0 legs day tpl-1 %d %d heavy hk-1]", x, started.UnixNano(), started.Add(time.Hour).UnixNano()),
 		fmt.Sprintf("workout_exercises [we-1 %d we1 0 w-1 ex-1 2 1 belt]", x),
 		fmt.Sprintf("sets [set-1 %d s1 0 we-1 3 2 102.5 5 40 1200.5 8.5 %d]", x, started.Add(time.Minute).UnixNano()),
@@ -315,13 +322,17 @@ func TestIncrementEqualsRebuild(t *testing.T) {
 		(template_id, ord, exercise_id, position, target_sets, target_reps, rest_sec, superset_group, notes)
 		VALUES ('stray', 0, 'stray', 0, 0, 0, 0, 0, '')`)
 	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO template_item_sets
+		(template_id, item_ord, ord, type, weight_kg, reps, duration_sec, distance_m)
+		VALUES ('stray', 0, 0, 0, 0, 0, 0, 0)`)
+	require.NoError(t, err)
 	_, err = db.Exec(`INSERT INTO workouts (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
 	require.NoError(t, err)
 	_, err = db.Exec(`INSERT INTO workout_exercises (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
 	require.NoError(t, err)
 	_, err = db.Exec(`INSERT INTO sets (id, occurred_at, event_id) VALUES ('stray', 0, 'stray')`)
 	require.NoError(t, err)
-	require.Len(t, dump(t, db), len(fixtureDump())+6)
+	require.Len(t, dump(t, db), len(fixtureDump())+7)
 
 	for range 2 {
 		n, err := NewProjectionStore(db).RebuildProjections(context.Background(), decodeJSON)

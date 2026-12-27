@@ -252,6 +252,7 @@ func templateEvents(rows []setlog.HistoryRow, loc *time.Location) []setlog.Event
 func templateItems(rows []setlog.HistoryRow, workout setlog.HistoryRow) []setlog.TemplateItem {
 	var names []string
 	reps := map[string][]int32{}
+	sets := map[string][]setlog.TemplateSet{}
 	for _, row := range rows {
 		if !row.LocalStart.Equal(workout.LocalStart) || row.WorkoutName != workout.WorkoutName {
 			continue
@@ -263,6 +264,13 @@ func templateItems(rows []setlog.HistoryRow, workout setlog.HistoryRow) []setlog
 		if row.Type != setlog.SetTypeWarmup {
 			reps[row.ExerciseName] = append(reps[row.ExerciseName], row.Reps)
 		}
+		sets[row.ExerciseName] = append(sets[row.ExerciseName], setlog.TemplateSet{
+			Type:        row.Type,
+			WeightKg:    row.WeightKg,
+			Reps:        row.Reps,
+			DurationSec: row.DurationSec,
+			DistanceM:   row.DistanceM,
+		})
 	}
 
 	items := make([]setlog.TemplateItem, 0, len(names))
@@ -272,6 +280,7 @@ func templateItems(rows []setlog.HistoryRow, workout setlog.HistoryRow) []setlog
 			Position:   int32(i + 1),
 			TargetSets: int32(len(reps[name])),
 			TargetReps: mode(reps[name]),
+			Sets:       sets[name],
 		})
 	}
 
