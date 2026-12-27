@@ -19,6 +19,7 @@ struct setlogApp: App {
             BackgroundRefresh.register(models.refresh)
         }
         UNUserNotificationCenter.current().delegate = RestNotification.presenter
+        BugReport.start()
     }
 
     var body: some Scene {

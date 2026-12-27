@@ -6,13 +6,16 @@ struct KeychainError: Error {
 }
 
 enum Keychain {
-    private static let item: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "com.kdimtri.setlog.sync",
-        kSecAttrAccount: "token",
-    ]
+    private static func item(_ account: String) -> [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: "com.kdimtri.setlog.sync",
+            kSecAttrAccount: account,
+        ]
+    }
 
-    static func token() throws -> String? {
+    static func token(account: String = "token") throws -> String? {
+        let item = item(account)
         var result: CFTypeRef?
         let query = item.merging([kSecReturnData: true]) { $1 }
         let status = SecItemCopyMatching(query as CFDictionary, &result)
@@ -25,7 +28,8 @@ enum Keychain {
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func setToken(_ token: String) throws {
+    static func setToken(_ token: String, account: String = "token") throws {
+        let item = item(account)
         let value: [CFString: Any] = [
             kSecValueData: Data(token.utf8),
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
