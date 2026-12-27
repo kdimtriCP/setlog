@@ -94,6 +94,14 @@ var specFields = map[string]map[string]specField{
 		"rest_sec":       {num: 5, kind: "int32"},
 		"superset_group": {num: 6, kind: "int32"},
 		"notes":          {num: 7, kind: "string"},
+		"sets":           {num: 8, kind: "message", repeated: true, typeName: "setlog.v1.TemplateSet"},
+	},
+	"TemplateSet": {
+		"type":         {num: 1, kind: "enum", typeName: "setlog.v1.SetType"},
+		"weight_kg":    {num: 2, kind: "double"},
+		"reps":         {num: 3, kind: "int32"},
+		"duration_sec": {num: 4, kind: "int32"},
+		"distance_m":   {num: 5, kind: "double"},
 	},
 	"Template": {
 		"id":       {num: 1, kind: "string"},

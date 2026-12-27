@@ -26,8 +26,10 @@ func dump(t *testing.T, db *sql.DB) []string {
 	t.Helper()
 
 	var out []string
-	for _, table := range []string{"exercises", "templates", "template_items", "workouts", "workout_exercises", "sets"} {
-		rows, err := db.Query("SELECT * FROM " + table + " ORDER BY 1, 2")
+	for _, table := range []string{
+		"exercises", "templates", "template_items", "template_item_sets", "workouts", "workout_exercises", "sets",
+	} {
+		rows, err := db.Query("SELECT * FROM " + table + " ORDER BY 1, 2, 3")
 		require.NoError(t, err)
 		cols, err := rows.Columns()
 		require.NoError(t, err)

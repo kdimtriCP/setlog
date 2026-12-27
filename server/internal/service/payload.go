@@ -63,6 +63,16 @@ func exerciseFromProto(m *setlogv1.Exercise) setlog.Exercise {
 func templateFromProto(m *setlogv1.Template) setlog.Template {
 	var items []setlog.TemplateItem
 	for _, item := range m.GetItems() {
+		var sets []setlog.TemplateSet
+		for _, set := range item.GetSets() {
+			sets = append(sets, setlog.TemplateSet{
+				Type:        setlog.SetType(set.GetType()),
+				WeightKg:    set.GetWeightKg(),
+				Reps:        set.GetReps(),
+				DurationSec: set.GetDurationSec(),
+				DistanceM:   set.GetDistanceM(),
+			})
+		}
 		items = append(items, setlog.TemplateItem{
 			ExerciseID:    item.GetExerciseId(),
 			Position:      item.GetPosition(),
@@ -71,6 +81,7 @@ func templateFromProto(m *setlogv1.Template) setlog.Template {
 			RestSec:       item.GetRestSec(),
 			SupersetGroup: item.GetSupersetGroup(),
 			Notes:         item.GetNotes(),
+			Sets:          sets,
 		})
 	}
 
@@ -187,6 +198,16 @@ func exerciseToProto(x setlog.Exercise) *setlogv1.Exercise {
 func templateToProto(t setlog.Template) *setlogv1.Template {
 	items := make([]*setlogv1.TemplateItem, 0, len(t.Items))
 	for _, item := range t.Items {
+		sets := make([]*setlogv1.TemplateSet, 0, len(item.Sets))
+		for _, set := range item.Sets {
+			sets = append(sets, &setlogv1.TemplateSet{
+				Type:        setlogv1.SetType(set.Type),
+				WeightKg:    set.WeightKg,
+				Reps:        set.Reps,
+				DurationSec: set.DurationSec,
+				DistanceM:   set.DistanceM,
+			})
+		}
 		items = append(items, &setlogv1.TemplateItem{
 			ExerciseId:    item.ExerciseID,
 			Position:      item.Position,
@@ -195,6 +216,7 @@ func templateToProto(t setlog.Template) *setlogv1.Template {
 			RestSec:       item.RestSec,
 			SupersetGroup: item.SupersetGroup,
 			Notes:         item.Notes,
+			Sets:          sets,
 		})
 	}
 
