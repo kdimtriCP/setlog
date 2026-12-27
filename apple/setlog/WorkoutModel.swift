@@ -87,12 +87,23 @@ final class WorkoutModel {
         RestNotification.schedule(at: restEnd)
     }
 
-    func finish() {
+    var templateChanges: [TemplateChange] {
+        guard let current, let template else {
+            return []
+        }
+        return TemplateFill.changes(template, after: current, exercises: exercises)
+    }
+
+    func finish(updatingTemplate changes: [TemplateChange] = []) {
         let id = current?.workout.id
         perform {
+            if let template, !changes.isEmpty {
+                try store.saveTemplate(TemplateFill.applying(changes, to: template))
+            }
             try store.finishWorkout()
             current = nil
             template = nil
+            templates = try store.templates().filter { !$0.archived }
         }
         RestNotification.schedule(at: nil)
         LiveActivity.show(current?.workout, inHealth: inHealth)
