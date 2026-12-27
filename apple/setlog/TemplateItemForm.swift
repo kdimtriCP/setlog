@@ -93,7 +93,7 @@ struct TemplateItemForm: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("Тип").frame(width: 76, alignment: .leading)
+            Text("Подход").frame(width: 76, alignment: .leading)
             ForEach(SetSummary.fields(for: kind), id: \.self) { field in
                 Text(title(field)).frame(maxWidth: .infinity)
             }
@@ -154,6 +154,9 @@ struct TemplateItemForm: View {
             .multilineTextAlignment(.center)
             .monospacedDigit()
             .focused($focused)
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
+                ($0.object as? UITextField)?.selectAll(nil)
+            }
     }
 
     private func title(_ field: SetField) -> String {

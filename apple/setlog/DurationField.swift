@@ -23,7 +23,7 @@ struct DurationField: View {
         } label: {
             Text(DurationText.format(seconds > 0 ? seconds : placeholder))
                 .monospacedDigit()
-                .foregroundStyle(seconds > 0 ? .primary : .tertiary)
+                .foregroundStyle(seconds > 0 ? Color.primary : Color(.placeholderText))
         }
         .buttonStyle(.borderless)
         .popover(isPresented: $picking) {

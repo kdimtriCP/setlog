@@ -37,7 +37,7 @@ enum TemplateText {
             let weight = weighted && !noWeight ? "\(weight(set.weightKg, kind: kind)) × " : ""
             return "\(mark(set.type))\(weight)\(count(set.reps))"
         }
-        return rows.joined(separator: ", ") + (weighted && !noWeight ? " кг" : "") + tail
+        return rows.joined(separator: "; ") + (weighted && !noWeight ? " кг" : "") + tail
     }
 
     static func previous(_ set: TemplateSet, kind: ExerciseKind) -> String {
