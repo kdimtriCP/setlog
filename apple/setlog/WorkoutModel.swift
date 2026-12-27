@@ -15,6 +15,7 @@ final class WorkoutModel {
     private(set) var tables: [SetTable] = []
     private(set) var next: SetRowID?
     var error: String?
+    var onFinished: () -> Void = {}
     private let store: PhoneStore
     private let health: HealthWorkout
     private let link: PhoneLink
@@ -210,9 +211,11 @@ final class WorkoutModel {
         RestNotification.schedule(at: nil)
         showActivity()
         link.sendLive(current?.workout.id)
+        onFinished()
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
-            health.finish(finished) { [store] uuid in
+            health.finish(finished) { [store, weak self] uuid in
                 try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
+                self?.onFinished()
             }
         }
     }
