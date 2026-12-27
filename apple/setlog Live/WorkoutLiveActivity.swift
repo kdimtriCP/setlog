@@ -5,43 +5,17 @@ import WidgetKit
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivity.self) { context in
-            HStack {
-                WorkoutIcon()
-                    .font(.title)
-                VStack(alignment: .leading) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("setlog · " + context.attributes.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                        Spacer()
-                        Elapsed(since: context.attributes.startedAt)
-                            .font(.title2.monospacedDigit())
-                            .frame(maxWidth: 90)
-                    }
-                    Text(context.state.label)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading) {
+                WorkoutTitle(name: context.attributes.name)
+                MetricsRow(state: context.state, startedAt: context.attributes.startedAt, isStale: context.isStale)
             }
             .padding()
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    WorkoutIcon()
-                        .font(.title)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Elapsed(since: context.attributes.startedAt)
-                        .font(.title2.monospacedDigit())
-                }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading) {
-                        Text("setlog · " + context.attributes.name)
-                            .font(.headline)
-                            .lineLimit(1)
-                        Text(context.state.label)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        WorkoutTitle(name: context.attributes.name)
+                        MetricsRow(state: context.state, startedAt: context.attributes.startedAt, isStale: context.isStale)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -55,6 +29,19 @@ struct WorkoutLiveActivity: Widget {
                 WorkoutIcon()
             }
         }
+    }
+}
+
+struct WorkoutTitle: View {
+    let name: String
+
+    var body: some View {
+        HStack {
+            WorkoutIcon()
+            Text("setlog · " + name)
+                .lineLimit(1)
+        }
+        .font(.headline)
     }
 }
 

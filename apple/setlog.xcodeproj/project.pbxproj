@@ -66,6 +66,7 @@
 		5DA240013050400000000005 /* Exceptions for "setlog" folder in "setlogLive" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				MetricsRow.swift,
 				WorkoutActivity.swift,
 			);
 			target = 5DA240013050400000000003 /* setlogLive */;

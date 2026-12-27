@@ -65,9 +65,6 @@ struct WorkoutView: View {
                 Text(error)
                     .foregroundStyle(.red)
             }
-            if let workout = model.current?.workout {
-                LiveRow(startedAt: workout.startedAt, inHealth: model.inHealth)
-            }
             if let end = model.restEnd, end > .now {
                 RestRow(end: end)
             }
@@ -88,6 +85,11 @@ struct WorkoutView: View {
                 Button("Добавить упражнение", systemImage: "plus") {
                     adding = true
                 }
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if let workout = model.current?.workout {
+                LiveRow(startedAt: workout.startedAt, state: model.activityState, staleAt: model.heartRate?.staleAt)
             }
         }
         .navigationTitle(model.current?.workout.name ?? "")
@@ -120,26 +122,16 @@ struct WorkoutView: View {
 
 struct LiveRow: View {
     let startedAt: Date
-    let inHealth: Bool
+    let state: WorkoutActivity.ContentState
+    let staleAt: Date?
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading) {
-                HStack {
-                    Text("Идет тренировка")
-                    Spacer()
-                    Text(startedAt, style: .timer)
-                        .monospacedDigit()
-                }
-                .font(.headline)
-                Text(WorkoutActivity.ContentState(inHealth: inHealth).label)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        } icon: {
-            Image(systemName: "record.circle")
-                .foregroundStyle(.red)
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            MetricsRow(state: state, startedAt: startedAt, isStale: staleAt.map { $0 <= context.date } ?? false)
         }
+        .padding()
+        .glassEffect(in: .rect(cornerRadius: 24))
+        .padding(.horizontal)
     }
 }
 
