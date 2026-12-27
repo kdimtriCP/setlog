@@ -138,7 +138,7 @@ struct SetRowView: View {
         } label: {
             Text(row.previous.map { SetSummary.numbers($0, kind: table.kind) } ?? "—")
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
@@ -161,7 +161,7 @@ struct SetRowView: View {
         } label: {
             Text(row.entry.rpe == 0 ? "—" : SetEntry.format(row.entry.rpe))
                 .monospacedDigit()
-                .foregroundStyle(row.entry.rpe == 0 ? .secondary : .primary)
+                .foregroundStyle(row.entry.rpe == 0 ? Color.secondary : .primary)
                 .frame(width: SetColumns.rpe, height: 36)
                 .contentShape(.rect)
         }
@@ -186,6 +186,7 @@ struct SetRowView: View {
         }
         .buttonStyle(.borderless)
         .disabled(row.done == nil && !invalid.isEmpty)
+        .opacity(row.done == nil && !invalid.isEmpty ? 0.3 : 1)
         .accessibilityLabel(row.done == nil ? "Отметить подход" : "Снять отметку")
     }
 
