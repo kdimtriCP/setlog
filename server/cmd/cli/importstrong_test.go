@@ -150,7 +150,7 @@ func TestImportStrongTwice(t *testing.T) {
 	require.True(t, strings.HasPrefix(out, "events: 12 (1 new, 11 skipped)\n"), out)
 	withTemplates := dump(t, db)
 	require.Subset(t, withTemplates, imported)
-	require.Len(t, withTemplates, len(imported)+3)
+	require.Len(t, withTemplates, len(imported)+5)
 	require.Equal(t, []int64{12}, column[int64](t, db, "SELECT count(*) FROM events"))
 }
 
@@ -179,6 +179,9 @@ FROM sets s JOIN workout_exercises we ON we.id = s.workout_exercise_id JOIN exer
 ORDER BY we.position, s.position`))
 	require.Equal(t, []int64{150, 45, 90}, column[int64](t, db, "SELECT default_rest_sec FROM exercises ORDER BY name"))
 	require.Equal(t, []int64{2, 1, 1}, column[int64](t, db, "SELECT target_sets FROM template_items ORDER BY position"))
+	require.Equal(t, []string{"0 2 40.0 10 0", "0 1 80.0 5 0", "0 1 80.0 5 0", "1 1 0.0 12 0", "2 1 0.0 0 30"},
+		column[string](t, db, `SELECT item_ord || ' ' || type || ' ' || weight_kg || ' ' || reps || ' ' || duration_sec
+FROM template_item_sets ORDER BY item_ord, ord`))
 	imported := dump(t, db)
 
 	out = runImport(t, cfg, path, "--templates-from-history")

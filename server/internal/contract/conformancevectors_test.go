@@ -159,6 +159,18 @@ var vectors = []vector{
 		},
 	},
 	{
+		"template-item-sets", "Items carry a set list next to items without one; an UPSERT replaces the sets with the item list.",
+		func(*testing.T) []*setlogv1.Event {
+			return []*setlogv1.Event{
+				upsert(1, at(1), exercise(1, "Squat")),
+				upsert(2, at(1), exercise(2, "Row")),
+				upsert(3, at(1), template(1, "Day A", itemWithSets(), item(2, 2))),
+				upsert(4, at(1), template(2, "Day B", itemWithSets())),
+				upsert(5, at(2), template(2, "Day B", item(1, 1))),
+			}
+		},
+	},
+	{
 		"orphans-workout-deleted", "A workout is deleted without DELETEs for its children: they are not visible and not in last_sets.",
 		func(*testing.T) []*setlogv1.Event {
 			return append(twoWorkouts(),
@@ -342,6 +354,17 @@ func item(exercise int, position int32) *setlogv1.TemplateItem {
 	return &setlogv1.TemplateItem{
 		ExerciseId: exerciseID(exercise), Position: position, TargetSets: 3, TargetReps: 8, RestSec: 120,
 	}
+}
+
+func itemWithSets() *setlogv1.TemplateItem {
+	x := item(1, 1)
+	x.Sets = []*setlogv1.TemplateSet{
+		{Type: setlogv1.SetType_SET_TYPE_WARMUP, WeightKg: 40, Reps: 10},
+		{Type: setlogv1.SetType_SET_TYPE_NORMAL, WeightKg: 62.5, Reps: 8},
+		{Type: setlogv1.SetType_SET_TYPE_NORMAL, DurationSec: 600, DistanceM: 2000.5},
+	}
+
+	return x
 }
 
 func template(n int, name string, items ...*setlogv1.TemplateItem) *setlogv1.Template {

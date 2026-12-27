@@ -18,7 +18,9 @@ var projectionTables = map[setlog.EntityKind]string{
 	setlog.KindSet:             "sets",
 }
 
-var rebuiltTables = []string{"exercises", "templates", "template_items", "workouts", "workout_exercises", "sets"}
+var rebuiltTables = []string{
+	"exercises", "templates", "template_items", "template_item_sets", "workouts", "workout_exercises", "sets",
+}
 
 const selectLog = `
 SELECT server_seq, event_id, device_id, device_seq, occurred_at, op, kind, entity_id, payload
@@ -39,6 +41,12 @@ const insertTemplateItem = `
 INSERT INTO template_items
     (template_id, ord, exercise_id, position, target_sets, target_reps, rest_sec, superset_group, notes)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+
+const deleteTemplateItemSets = `DELETE FROM template_item_sets WHERE template_id = ?`
+
+const insertTemplateItemSet = `
+INSERT INTO template_item_sets (template_id, item_ord, ord, type, weight_kg, reps, duration_sec, distance_m)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 
 const upsertWorkout = `
 INSERT OR REPLACE INTO workouts
@@ -154,6 +162,9 @@ func writeTombstone(ctx context.Context, tx *sql.Tx, table string, e setlog.Even
 	if _, err := tx.ExecContext(ctx, deleteTemplateItems, e.EntityID); err != nil {
 		return fmt.Errorf("delete template items: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, deleteTemplateItemSets, e.EntityID); err != nil {
+		return fmt.Errorf("delete template item sets: %w", err)
+	}
 
 	return nil
 }
@@ -196,10 +207,19 @@ func writeTemplate(ctx context.Context, tx *sql.Tx, e setlog.Event, tpl setlog.T
 	if _, err := tx.ExecContext(ctx, deleteTemplateItems, e.EntityID); err != nil {
 		return err
 	}
-	for ord, item := range tpl.Items {
-		if _, err := tx.ExecContext(ctx, insertTemplateItem, e.EntityID, ord, item.ExerciseID, item.Position,
+	if _, err := tx.ExecContext(ctx, deleteTemplateItemSets, e.EntityID); err != nil {
+		return err
+	}
+	for itemOrd, item := range tpl.Items {
+		if _, err := tx.ExecContext(ctx, insertTemplateItem, e.EntityID, itemOrd, item.ExerciseID, item.Position,
 			item.TargetSets, item.TargetReps, item.RestSec, item.SupersetGroup, item.Notes); err != nil {
 			return err
+		}
+		for ord, set := range item.Sets {
+			if _, err := tx.ExecContext(ctx, insertTemplateItemSet, e.EntityID, itemOrd, ord,
+				set.Type, set.WeightKg, set.Reps, set.DurationSec, set.DistanceM); err != nil {
+				return err
+			}
 		}
 	}
 
