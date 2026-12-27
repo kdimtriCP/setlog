@@ -18,18 +18,19 @@ public struct PlannedSet: Sendable, Equatable {
 public enum SetPlan {
     public static func build(item: TemplateItem?, kind: ExerciseKind, last: LastSets?) -> [PlannedSet] {
         let done = last?.sets ?? []
-        var rows = item?.sets ?? []
-        let source: PlannedSet.Source = rows.isEmpty ? .last : .template
-        if rows.isEmpty {
-            rows = done.isEmpty ? [TemplateSet()] : done.map { TemplateSet($0, kind: kind) }
+        if let sets = item?.sets, !sets.isEmpty {
+            return sets.enumerated().map { index, row in
+                planned(row, source: .template, kind: kind, last: previous(at: index, in: done))
+            }
         }
-        return rows.enumerated().map { index, row in
-            planned(row, source: source, kind: kind, last: previous(at: index, in: done))
+        if done.isEmpty {
+            return [planned(TemplateSet(), source: .template, kind: kind, last: nil)]
         }
+        return done.map { planned(TemplateSet($0, kind: kind), source: .last, kind: kind, last: $0) }
     }
 
-    static func previous(at index: Int, in sets: [WorkoutSet]) -> WorkoutSet? {
-        index < sets.count ? sets[index] : sets.last
+    public static func previous(at index: Int, in sets: [WorkoutSet]) -> WorkoutSet? {
+        sets.first { $0.position == index + 1 } ?? sets.last
     }
 
     private static func planned(

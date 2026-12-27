@@ -56,7 +56,7 @@ public enum TemplateFill {
             }
             let done = workout.sets
                 .filter { $0.workoutExerciseID == same[occurrence].id && $0.completedAt != nil }
-                .map { TemplateSet($0, kind: exercise.kind) }
+                .sorted { $0.position < $1.position }
             let new = merged(item.sets, done: done, kind: exercise.kind)
             return new == item.sets ? nil : TemplateChange(itemIndex: index, exercise: exercise, old: item.sets, new: new)
         }
@@ -70,18 +70,24 @@ public enum TemplateFill {
         return template
     }
 
-    private static func merged(_ planned: [TemplateSet], done: [TemplateSet], kind: ExerciseKind) -> [TemplateSet] {
+    private static func merged(_ planned: [TemplateSet], done: [WorkoutSet], kind: ExerciseKind) -> [TemplateSet] {
         guard let pattern = planned.last else {
-            return done
+            return done.map { TemplateSet($0, kind: kind) }
         }
-        let rows = done.enumerated().map { index, set in
-            let row = index < planned.count ? planned[index] : pattern
-            var merged = set
+        var rows = planned
+        for set in done {
+            let index = set.position - 1
+            let row = planned.indices.contains(index) ? planned[index] : pattern
+            var merged = TemplateSet(set, kind: kind)
             for field in SetEntry.fields(for: kind) where row[field] == 0 {
                 merged[field] = 0
             }
-            return merged
+            if planned.indices.contains(index) {
+                rows[index] = merged
+            } else {
+                rows.append(merged)
+            }
         }
-        return rows + planned.dropFirst(done.count)
+        return rows
     }
 }

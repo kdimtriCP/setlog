@@ -94,6 +94,18 @@ struct TemplateFillTests {
         #expect(TemplateFill.changes(source, after: done, exercises: [bench, elliptical]).isEmpty)
     }
 
+    @Test func skippedFirstSetDoesNotShiftOthers() {
+        let source = template([("bench", [
+            TemplateSet(type: .warmup, weightKg: 40, reps: 10), TemplateSet(weightKg: 60, reps: 8), TemplateSet(weightKg: 65, reps: 6),
+        ])])
+        let done = workout([("b", "bench")], sets: [
+            .done(3, in: "b", weightKg: 65, reps: 6), .done(2, in: "b", weightKg: 62.5, reps: 8),
+        ])
+        #expect(TemplateFill.changes(source, after: done, exercises: [bench]).map(\.new) == [[
+            TemplateSet(type: .warmup, weightKg: 40, reps: 10), TemplateSet(weightKg: 62.5, reps: 8), TemplateSet(weightKg: 65, reps: 6),
+        ]])
+    }
+
     @Test func emptyWeightStaysEmptyAndExtraSetIsAppended() {
         let source = template([("bench", [TemplateSet(reps: 8)])])
         let done = workout([("b", "bench")], sets: [
