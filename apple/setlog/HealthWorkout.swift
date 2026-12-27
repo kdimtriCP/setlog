@@ -4,19 +4,34 @@ import os
 import WTCore
 
 @MainActor
-final class HealthWorkout {
+final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
+    var onMetrics: (HeartRate?, Int?) -> Void = { _, _ in }
     private let store = HKHealthStore()
     private let logger = Logger(subsystem: "com.kdimtri.setlog", category: "health")
-    private var session: HKWorkoutSession?
+    private var session: HKWorkoutSession? {
+        didSet { observeMetrics() }
+    }
+
+    private var heartRate: HeartRate?
+    private var energy: Int?
+    private var heartRateQuery: Task<Void, Never>?
     private var queue: Task<Void, Never>?
 
-    init() {
+    override init() {
+        super.init()
         enqueue { health in
             guard health.canWrite else {
                 return
             }
             do {
-                health.session = try await health.store.recoverActiveWorkoutSession()
+                guard let session = try await health.store.recoverActiveWorkoutSession() else {
+                    return
+                }
+                session.associatedWorkoutBuilder().dataSource = HKLiveWorkoutDataSource(
+                    healthStore: health.store,
+                    workoutConfiguration: session.workoutConfiguration
+                )
+                health.session = session
             } catch {
                 health.logger.error("recover: \(error)")
             }
@@ -44,8 +59,10 @@ final class HealthWorkout {
         enqueue { health in
             defer { next(health.isRecording) }
             switch HealthPlan.reconcile(live: live?.id, session: health.sessionWorkoutID) {
-            case .none, .keep:
+            case .none:
                 break
+            case .keep:
+                health.queryHeartRate()
             case .discard:
                 health.discardSession()
             case .start, .replace:
@@ -102,6 +119,76 @@ final class HealthWorkout {
                 health.logger.error("delete: \(error)")
             }
         }
+    }
+
+    nonisolated func workoutBuilderDidCollectEvent(_: HKLiveWorkoutBuilder) {}
+
+    nonisolated func workoutBuilder(_ builder: HKLiveWorkoutBuilder, didCollectDataOf _: Set<HKSampleType>) {
+        Task { @MainActor in
+            guard builder.metadata[HKMetadataKeyExternalUUID] as? String == sessionWorkoutID else {
+                return
+            }
+            collect(from: builder)
+        }
+    }
+
+    private func observeMetrics() {
+        heartRateQuery?.cancel()
+        heartRateQuery = nil
+        heartRate = nil
+        energy = nil
+        guard let builder = session?.associatedWorkoutBuilder() else {
+            onMetrics(nil, nil)
+            return
+        }
+        builder.delegate = self
+        collect(from: builder)
+        queryHeartRate()
+    }
+
+    private func collect(from builder: HKLiveWorkoutBuilder) {
+        let rate = builder.statistics(for: HKQuantityType(.heartRate))
+        if let quantity = rate?.mostRecentQuantity(), let at = rate?.mostRecentQuantityDateInterval()?.end {
+            heartRate = HeartRate.latest(heartRate, Self.heartRate(quantity, at: at))
+        }
+        energy = builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
+            .map { Int($0.doubleValue(for: .kilocalorie()).rounded()) }
+        onMetrics(heartRate, energy)
+    }
+
+    private func queryHeartRate() {
+        guard let start = session?.startDate, heartRateQuery == nil else {
+            return
+        }
+        let query = HKAnchoredObjectQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: start, end: nil)
+            )],
+            anchor: nil
+        )
+        heartRateQuery = Task {
+            do {
+                for try await update in query.results(for: store) {
+                    guard !Task.isCancelled else {
+                        return
+                    }
+                    if let last = update.addedSamples.max(by: { $0.endDate < $1.endDate }) {
+                        heartRate = HeartRate.latest(heartRate, Self.heartRate(last.quantity, at: last.endDate))
+                        onMetrics(heartRate, energy)
+                    }
+                }
+            } catch {
+                logger.error("heart rate: \(error)")
+            }
+            if !Task.isCancelled {
+                heartRateQuery = nil
+            }
+        }
+    }
+
+    private static func heartRate(_ quantity: HKQuantity, at date: Date) -> HeartRate {
+        HeartRate(bpm: Int(quantity.doubleValue(for: .count().unitDivided(by: .minute())).rounded()), at: date)
     }
 
     private var sessionWorkoutID: String? {
