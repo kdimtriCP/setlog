@@ -43,9 +43,10 @@ public enum GuidedWorkout {
     ) -> [SetTable] {
         WorkoutProgress.build(current, exercises: exercises, template: template).map { progress in
             let id = progress.workoutExercise.id
-            let last = lastSets[progress.workoutExercise.exerciseID]?.sets ?? []
+            let lastSets = lastSets[progress.workoutExercise.exerciseID]
+            let last = lastSets?.sets ?? []
             let item = template.flatMap { WorkoutProgress.item(for: progress.workoutExercise, in: current, template: $0) }
-            let plan = plan(item: item, last: last)
+            let plan = SetPlan.build(item: item, kind: progress.exercise?.kind ?? .weightReps, last: lastSets).map(entry)
             let done = Dictionary(
                 current.sets.filter { $0.workoutExerciseID == id && $0.completedAt != nil }.map { ($0.position, $0) },
                 uniquingKeysWith: { first, _ in first }
@@ -105,19 +106,13 @@ public enum GuidedWorkout {
         return order.first { tables[$0].workoutExercise.supersetGroup == group && tables[$0].pending != nil }
     }
 
-    private static func plan(item: TemplateItem?, last: [WorkoutSet]) -> [SetEntry] {
-        let target = item?.targetSets ?? 0
-        let count = target > 0 ? target : max(last.count, 1)
-        return (0 ..< count).map { index in
-            let previous = index < last.count ? last[index] : last.last
-            var entry = SetEntry(prefill: previous)
-            if let item, item.targetReps > 0 {
-                entry.reps = item.targetReps
-            }
-            if target == 0, let previous {
-                entry.type = previous.type
-            }
-            return entry
-        }
+    private static func entry(_ planned: PlannedSet) -> SetEntry {
+        var entry = SetEntry(prefill: nil)
+        entry.type = planned.type
+        entry.weightKg = planned.weightKg ?? 0
+        entry.reps = planned.reps ?? 0
+        entry.durationSec = planned.durationSec ?? 0
+        entry.distanceM = planned.distanceM ?? 0
+        return entry
     }
 }
