@@ -109,6 +109,24 @@ struct GuidedWorkoutTests {
         #expect(bench.next == "we1:1")
     }
 
+    @Test func goesOnFromMiddleSetThenReturns() {
+        var bench = Bench([("a", 3), ("b", 1)])
+        bench.tick(1, 2)
+        #expect(bench.next == "we1:3")
+        bench.tick(1, 3)
+        #expect(bench.next == "we1:1")
+    }
+
+    @Test func handEditedRowDoesNotUndoCarriedWeight() {
+        var bench = Bench([("a", 3)])
+        bench.last = ["a": Self.last("a", [60, 60, 60])]
+        bench.edit(1, 2) { $0.rpe = 8 }
+        bench.edit(1, 1) { $0.weightKg = 62.5 }
+        bench.tick(1, 1)
+        bench.tick(1, 2)
+        #expect(bench.weights(1) == [62.5, 60, 62.5])
+    }
+
     @Test func untickKeepsRowAndNumbers() {
         var bench = Bench([("a", 3)])
         bench.last = ["a": Self.last("a", [60, 60, 60])]
