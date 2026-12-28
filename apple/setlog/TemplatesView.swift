@@ -96,6 +96,11 @@ struct TemplateEditor: View {
                 Button("Добавить упражнение", systemImage: "plus") {
                     picking = true
                 }
+                if filled != draft {
+                    Button("Заполнить пустое из прошлых тренировок", systemImage: "clock.arrow.circlepath") {
+                        draft = filled
+                    }
+                }
             }
         }
         .navigationTitle(isNew ? "Новый шаблон" : "Шаблон")
@@ -118,18 +123,30 @@ struct TemplateEditor: View {
             }
         }
         .sheet(isPresented: $picking) {
-            ExercisePicker { draft = TemplateOrder.appendItem(draft, exercise: $0) }
+            ExercisePicker {
+                draft = TemplateOrder.appendItem(draft, exercise: $0, last: model.lastFinished[$0.id])
+            }
         }
         .sheet(item: $editingItem) { index in
-            TemplateItemForm(item: $draft.items[index.id], name: name(of: draft.items[index.id]))
+            let item = draft.items[index.id]
+            TemplateItemForm(
+                item: $draft.items[index.id],
+                exercise: model.exercise(id: item.exerciseID),
+                name: name(of: item),
+                last: model.lastFinished[item.exerciseID]
+            )
         }
+    }
+
+    private var filled: Template {
+        TemplateFill.fillEmpty(draft, exercises: model.exercises, last: model.lastFinished)
     }
 
     private func itemRow(_ item: TemplateItem) -> some View {
         HStack {
             VStack(alignment: .leading) {
                 Text(name(of: item))
-                Text(summary(item))
+                Text(TemplateText.summary(item, exercise: model.exercise(id: item.exerciseID)))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -148,50 +165,10 @@ struct TemplateEditor: View {
         }
         return exercise.archived ? "\(exercise.name) (в архиве)" : exercise.name
     }
-
-    private func summary(_ item: TemplateItem) -> String {
-        let rest = item.restSec > 0 ? "отдых \(item.restSec) с" : "отдых по умолчанию"
-        return "\(item.targetSets) × \(item.targetReps), \(rest)"
-    }
 }
 
 private struct ItemIndex: Identifiable {
     let id: Int
-}
-
-struct TemplateItemForm: View {
-    @Binding var item: TemplateItem
-    let name: String
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Stepper(value: $item.targetSets, in: 1 ... 20) {
-                    LabeledContent("Подходы", value: "\(item.targetSets)")
-                }
-                Stepper(value: $item.targetReps, in: 0 ... 100) {
-                    LabeledContent("Повторы", value: "\(item.targetReps)")
-                }
-                Stepper(value: $item.restSec, in: 0 ... 600, step: 15) {
-                    LabeledContent("Отдых", value: item.restSec > 0 ? "\(item.restSec) с" : "по умолчанию")
-                }
-                Stepper(value: $item.supersetGroup, in: 0 ... 9) {
-                    LabeledContent("Суперсет", value: item.supersetGroup > 0 ? "\(item.supersetGroup)" : "нет")
-                }
-                Section("Заметки") {
-                    TextField("Заметки", text: $item.notes, axis: .vertical)
-                }
-            }
-            .navigationTitle(name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }
-                }
-            }
-        }
-    }
 }
 
 struct ExercisePicker: View {

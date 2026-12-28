@@ -131,6 +131,16 @@ struct PhoneWorkoutTests {
         #expect(try previous(second)?.weightKg == 52.5)
     }
 
+    @Test func lastFinishedSetsIgnoreLiveWorkout() throws {
+        let store = try seeded()
+        let bench = try store.startWorkout(name: "t", templateID: "t").exercises[0].id
+        _ = try store.completeSet(draft(bench, weightKg: 50))
+        #expect(try store.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [50])
+        #expect(try store.lastFinishedSets().mapValues { $0.sets.map(\.weightKg) } == ["bench": [40, 45]])
+        try store.finishWorkout()
+        #expect(try store.lastFinishedSets()["bench"]?.sets.map(\.weightKg) == [50])
+    }
+
     @Test func editingLiveSetsGoesThroughReplica() throws {
         let store = try seeded()
         _ = try store.startWorkout(name: "W", templateID: nil)
