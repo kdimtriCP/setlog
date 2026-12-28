@@ -122,6 +122,27 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
         }
     }
 
+    func sendLive(_ workoutID: String?) {
+        queue.async {
+            guard WCSession.isSupported() else {
+                return
+            }
+            let session = WCSession.default
+            guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
+                  LiveContext.live(in: session.applicationContext) != workoutID
+            else {
+                return
+            }
+            do {
+                try session.updateApplicationContext(
+                    LiveContext.setting(live: workoutID, in: session.applicationContext)
+                )
+            } catch {
+                Self.log.error("live: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
     private func transfer(_ file: SnapshotFile, version: Int64, over session: WCSession) throws {
         for outstanding in session.outstandingFileTransfers {
             outstanding.cancel()
@@ -130,7 +151,9 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appending(path: "\(version).pb")
         try file.data.write(to: url)
-        try session.updateApplicationContext(["version": version])
+        var context = session.applicationContext
+        context["version"] = version
+        try session.updateApplicationContext(context)
         session.transferFile(url, metadata: file.metadata)
     }
 

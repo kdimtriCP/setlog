@@ -229,6 +229,14 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             session.end()
             builder.discardWorkout()
             logger.error("start: \(error)")
+            return
+        }
+        Task {
+            do {
+                try await store.startWatchApp(toHandle: configuration)
+            } catch {
+                logger.error("watch: \(error)")
+            }
         }
     }
 

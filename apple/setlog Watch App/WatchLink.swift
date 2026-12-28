@@ -10,16 +10,19 @@ final nonisolated class WatchLink: NSObject, WCSessionDelegate, Sendable {
     private let store: WatchStore
     private let onSnapshot: @MainActor @Sendable () -> Void
     private let onError: @MainActor @Sendable (String) -> Void
+    private let onLive: @MainActor @Sendable (String?) -> Void
     private let queue = DispatchQueue(label: "com.kdimtri.setlog.link")
 
     init(
         store: WatchStore,
         onSnapshot: @escaping @MainActor @Sendable () -> Void,
-        onError: @escaping @MainActor @Sendable (String) -> Void
+        onError: @escaping @MainActor @Sendable (String) -> Void,
+        onLive: @escaping @MainActor @Sendable (String?) -> Void
     ) {
         self.store = store
         self.onSnapshot = onSnapshot
         self.onError = onError
+        self.onLive = onLive
     }
 
     func activate() {
@@ -83,6 +86,11 @@ final nonisolated class WatchLink: NSObject, WCSessionDelegate, Sendable {
                 Task { @MainActor in onSnapshot() }
             }
         }
+    }
+
+    func session(_: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        let live = LiveContext.live(in: applicationContext)
+        Task { @MainActor in onLive(live) }
     }
 
     private func perform(_ body: () throws -> Void) {

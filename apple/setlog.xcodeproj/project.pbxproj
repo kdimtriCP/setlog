@@ -452,7 +452,11 @@
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kdimtri.setlog;
+				INFOPLIST_FILE = "setlog-Watch-Info.plist";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс во время тренировки.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает пульс тренировки в Здоровье.";
+				CODE_SIGN_ENTITLEMENTS = "setlog-Watch.entitlements";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -486,7 +490,11 @@
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kdimtri.setlog;
+				INFOPLIST_FILE = "setlog-Watch-Info.plist";
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс во время тренировки.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает пульс тренировки в Здоровье.";
+				CODE_SIGN_ENTITLEMENTS = "setlog-Watch.entitlements";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

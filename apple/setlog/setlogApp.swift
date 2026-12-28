@@ -81,7 +81,7 @@ private struct Models {
             sync: SyncModel(store: store, link: link),
             console: ConsoleModel(store: store, link: link, health: health),
             watch: WatchModel(link: link),
-            workout: WorkoutModel(store: store, health: health)
+            workout: WorkoutModel(store: store, health: health, link: link)
         )
         link.activate(
             onEvents: {

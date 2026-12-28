@@ -29,7 +29,12 @@ final class WorkoutModel {
         let link = WatchLink(
             store: store,
             onSnapshot: { [weak self] in self?.reload() },
-            onError: { [weak self] in self?.error = $0 }
+            onError: { [weak self] in self?.error = $0 },
+            onLive: {
+                if $0 == nil {
+                    HealthSensor.shared?.stop()
+                }
+            }
         )
         self.link = link
         link.activate()

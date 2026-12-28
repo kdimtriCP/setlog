@@ -9,6 +9,7 @@ import SwiftUI
 
 @main
 struct setlog_Watch_AppApp: App {
+    @WKApplicationDelegateAdaptor private var sensor: HealthSensor
     private let opened = Result { try WorkoutModel.open() }
 
     var body: some Scene {
