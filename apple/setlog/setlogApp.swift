@@ -86,6 +86,9 @@ private struct Models {
             watch: WatchModel(link: link),
             workout: WorkoutModel(store: store, health: health, link: link)
         )
+        models.workout.onFinished = {
+            BackgroundTime.run { await models.sync.sync() }
+        }
         link.activate(
             onEvents: {
                 models.console.reload()
