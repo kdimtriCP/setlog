@@ -192,7 +192,39 @@ public final class PhoneStore: Sendable {
         }
     }
 
-    public func completeSet(_ draft: SetDraft) throws -> CurrentWorkout {
+    public func moveExercises(from source: IndexSet, to destination: Int) throws -> CurrentWorkout {
+        try db.write { db in
+            let current = try Self.requireCurrent(in: db)
+            let moved = TemplateOrder.moved(current.exercises, from: source, to: destination)
+            let changes = moved.enumerated().compactMap { index, workoutExercise -> Change? in
+                guard workoutExercise.position != index + 1 else {
+                    return nil
+                }
+                var proto = workoutExercise.proto
+                proto.position = Int32(index + 1)
+                return .upsert(.workoutExercise(proto))
+            }
+            try record(changes, in: db)
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func removeExercise(id: String) throws -> CurrentWorkout {
+        try db.write { db in
+            let current = try Self.requireCurrent(in: db)
+            guard current.exercises.contains(where: { $0.id == id }) else {
+                throw WatchStoreError.unknownWorkoutExercise(id)
+            }
+            let sets = current.sets.filter { $0.workoutExerciseID == id }
+            try record(
+                sets.map { .delete(.set, entityID: $0.id) } + [.delete(.workoutExercise, entityID: id)],
+                in: db
+            )
+            return try Self.requireCurrent(in: db)
+        }
+    }
+
+    public func completeSet(_ draft: SetDraft, position: Int? = nil) throws -> CurrentWorkout {
         try db.write { db in
             let current = try Self.requireCurrent(in: db)
             guard current.exercises.contains(where: { $0.id == draft.workoutExerciseID }) else {
@@ -202,7 +234,7 @@ public final class PhoneStore: Sendable {
             let set = try WorkoutSet(
                 id: PhoneWorkout.newID(),
                 workoutExerciseID: draft.workoutExerciseID,
-                position: PhoneWorkout.nextSetPosition(workoutExerciseID: draft.workoutExerciseID, in: db),
+                position: position ?? PhoneWorkout.nextSetPosition(workoutExerciseID: draft.workoutExerciseID, in: db),
                 type: draft.type,
                 weightKg: draft.weightKg,
                 reps: draft.reps,
