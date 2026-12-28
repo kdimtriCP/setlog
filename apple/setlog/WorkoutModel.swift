@@ -17,13 +17,15 @@ final class WorkoutModel {
     var error: String?
     private let store: PhoneStore
     private let health: HealthWorkout
+    private let link: PhoneLink
     private var lastSets: [String: LastSets] = [:]
     private var drafts = SetDrafts()
     private var adjustment: RestAdjustment?
 
-    init(store: PhoneStore, health: HealthWorkout) {
+    init(store: PhoneStore, health: HealthWorkout, link: PhoneLink) {
         self.store = store
         self.health = health
+        self.link = link
         health.onMetrics = { [weak self] heartRate, energy in
             self?.heartRate = heartRate
             self?.energy = energy
@@ -207,6 +209,7 @@ final class WorkoutModel {
         }
         RestNotification.schedule(at: nil)
         showActivity()
+        link.sendLive(current?.workout.id)
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
             health.finish(finished) { [store] uuid in
                 try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
@@ -226,6 +229,7 @@ final class WorkoutModel {
 
     private func reconcileHealth() {
         showActivity()
+        link.sendLive(current?.workout.id)
         health.reconcile(current?.workout) { [weak self] recording in
             self?.inHealth = recording
             self?.showActivity()
