@@ -1,5 +1,5 @@
 {
-  "originHash" : "bb54623ec2741312318380710e2ac10ac13ada2e102686a15711e71517b2cc95",
+  "originHash" : "f6573e6016fdafe6b611cddb384a57ba8b0da467aa711956bfdeea2eb84963b0",
   "pins" : [
     {
       "identity" : "connect-swift",
@@ -80,6 +80,15 @@
       "state" : {
         "revision" : "869129b7bf4ecc57b97d0193ad29690ca2134750",
         "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "tmapp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kdimtriCP/tmapp",
+      "state" : {
+        "branch" : "main",
+        "revision" : "5ca20b8cd37a94127de67a83efe73ab8247babfc"
       }
     }
   ],

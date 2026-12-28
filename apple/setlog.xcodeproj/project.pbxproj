@@ -10,6 +10,7 @@
 		5DC0FF0130504000000000B1 /* WTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A1 /* WTCore */; };
 		5DC0FF0130504000000000B2 /* WTSync in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A2 /* WTSync */; };
 		5DC0FF0130504000000000B3 /* WTCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A3 /* WTCore */; };
+		5DC0FF0130504000000000B5 /* Troublemaker in Frameworks */ = {isa = PBXBuildFile; productRef = 5DC0FF0130504000000000A5 /* Troublemaker */; };
 		5DD3951030503A41009DF146 /* setlog Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5DD3950F30503A41009DF146 /* setlog Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5DA24001305040000000000B /* setlogLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5DA240013050400000000001 /* setlogLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -101,6 +102,7 @@
 			files = (
 				5DC0FF0130504000000000B1 /* WTCore in Frameworks */,
 				5DC0FF0130504000000000B2 /* WTSync in Frameworks */,
+				5DC0FF0130504000000000B5 /* Troublemaker in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -168,6 +170,7 @@
 			packageProductDependencies = (
 				5DC0FF0130504000000000A1 /* WTCore */,
 				5DC0FF0130504000000000A2 /* WTSync */,
+				5DC0FF0130504000000000A5 /* Troublemaker */,
 			);
 			productName = setlog;
 			productReference = 5DD3950230503A41009DF146 /* setlog.app */;
@@ -248,6 +251,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5DC0FF0130504000000000A0 /* XCLocalSwiftPackageReference "WTCore" */,
+				5DC0FF0130504000000000A4 /* XCRemoteSwiftPackageReference "tmapp" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5DD3950330503A41009DF146 /* Products */;
@@ -704,6 +708,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		5DC0FF0130504000000000A4 /* XCRemoteSwiftPackageReference "tmapp" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kdimtriCP/tmapp";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		5DC0FF0130504000000000A1 /* WTCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -716,6 +731,11 @@
 		5DC0FF0130504000000000A3 /* WTCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WTCore;
+		};
+		5DC0FF0130504000000000A5 /* Troublemaker */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5DC0FF0130504000000000A4 /* XCRemoteSwiftPackageReference "tmapp" */;
+			productName = Troublemaker;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

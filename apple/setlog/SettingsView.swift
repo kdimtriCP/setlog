@@ -4,6 +4,8 @@ import WTCore
 struct SettingsView: View {
     @Environment(SyncModel.self) private var model
     @Environment(WatchModel.self) private var watch
+    @State private var bugToken = BugReport.token
+    @State private var savedBugToken = BugReport.token
 
     var body: some View {
         @Bindable var model = model
@@ -51,6 +53,14 @@ struct SettingsView: View {
                 }
                 Button("Пересобрать снапшот для часов", action: watch.rebuildSnapshot)
                     .disabled(watch.state == .unavailable)
+            }
+            Section("Troublemaker") {
+                SecureField("Токен", text: $bugToken)
+                Button("Сохранить") {
+                    try? BugReport.save(bugToken)
+                    savedBugToken = BugReport.token
+                }
+                .disabled(bugToken == savedBugToken)
             }
             Section("Устройство") {
                 Text(model.deviceID)

@@ -12,6 +12,7 @@ import WTCore
 @main
 struct setlogApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tab = "Тренировка"
     private let opened = Result { try Models.open() }
 
     init() {
@@ -19,29 +20,31 @@ struct setlogApp: App {
             BackgroundRefresh.register(models.refresh)
         }
         UNUserNotificationCenter.current().delegate = RestNotification.presenter
+        BugReport.start()
     }
 
     var body: some Scene {
         WindowGroup {
             switch opened {
             case let .success(models):
-                TabView {
-                    Tab("Тренировка", systemImage: "figure.strengthtraining.traditional") {
+                TabView(selection: $tab) {
+                    Tab("Тренировка", systemImage: "figure.strengthtraining.traditional", value: "Тренировка") {
                         NavigationStack { WorkoutTab() }
                     }
-                    Tab("Упражнения", systemImage: "dumbbell") {
+                    Tab("Упражнения", systemImage: "dumbbell", value: "Упражнения") {
                         NavigationStack { ExercisesView() }
                     }
-                    Tab("Шаблоны", systemImage: "list.bullet.rectangle") {
+                    Tab("Шаблоны", systemImage: "list.bullet.rectangle", value: "Шаблоны") {
                         NavigationStack { TemplatesView() }
                     }
-                    Tab("История", systemImage: "calendar") {
+                    Tab("История", systemImage: "calendar", value: "История") {
                         NavigationStack { HistoryView() }
                     }
-                    Tab("Настройки", systemImage: "gearshape") {
+                    Tab("Настройки", systemImage: "gearshape", value: "Настройки") {
                         NavigationStack { SettingsView() }
                     }
                 }
+                .onChange(of: tab) { BugReport.screen = tab }
                 .environment(models.sync)
                 .environment(models.console)
                 .environment(models.watch)
