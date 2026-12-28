@@ -15,7 +15,7 @@ enum BugReport {
         let token = token
         if !token.isEmpty {
             Troublemaker.context = { ["screen": screen] }
-            Troublemaker.start(endpoint: endpoint, token: token)
+            Troublemaker.start(endpoint: endpoint, token: token, trigger: .touchShake)
         }
     }
 
