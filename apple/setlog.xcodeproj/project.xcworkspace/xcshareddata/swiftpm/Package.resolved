@@ -1,5 +1,5 @@
 {
-  "originHash" : "f6573e6016fdafe6b611cddb384a57ba8b0da467aa711956bfdeea2eb84963b0",
+  "originHash" : "2de551ecd21c55120a5d9d8f3cbf069bb43a2cadd1ae7515ac4c754cbf75d016",
   "pins" : [
     {
       "identity" : "connect-swift",
@@ -88,7 +88,7 @@
       "location" : "https://github.com/kdimtriCP/tmapp",
       "state" : {
         "branch" : "main",
-        "revision" : "5ca20b8cd37a94127de67a83efe73ab8247babfc"
+        "revision" : "77c4f69ca51e43e5f6798bc80f25ae298ab0f7fa"
       }
     }
   ],
