@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import WatchKit
 import WTCore
 
 @Observable
@@ -33,7 +32,7 @@ final class WorkoutModel {
             onError: { [weak self] in self?.error = $0 },
             onLive: {
                 if $0 == nil {
-                    (WKApplication.shared().delegate as? HealthSensor)?.stop()
+                    HealthSensor.shared?.stop()
                 }
             }
         )

@@ -231,10 +231,12 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             logger.error("start: \(error)")
             return
         }
-        do {
-            try await store.startWatchApp(toHandle: configuration)
-        } catch {
-            logger.error("watch: \(error)")
+        Task {
+            do {
+                try await store.startWatchApp(toHandle: configuration)
+            } catch {
+                logger.error("watch: \(error)")
+            }
         }
     }
 

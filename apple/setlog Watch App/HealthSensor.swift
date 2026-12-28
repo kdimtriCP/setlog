@@ -8,6 +8,12 @@ final class HealthSensor: NSObject, WKApplicationDelegate {
     private let store = HKHealthStore()
     private let logger = Logger(subsystem: "com.kdimtri.setlog", category: "sensor")
     private var session: HKWorkoutSession?
+    private(set) static var shared: HealthSensor?
+
+    override init() {
+        super.init()
+        Self.shared = self
+    }
 
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
         guard session == nil else {
@@ -30,6 +36,7 @@ final class HealthSensor: NSObject, WKApplicationDelegate {
                 let start = Date()
                 session.startActivity(with: start)
                 try await builder.beginCollection(at: start)
+                logger.notice("started")
             } catch {
                 logger.error("start: \(error)")
                 stop()
@@ -71,6 +78,7 @@ final class HealthSensor: NSObject, WKApplicationDelegate {
             }
             builder.discardWorkout()
             session.end()
+            logger.notice("stopped")
         }
     }
 }
