@@ -66,9 +66,15 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
 
     func reconcile(_ live: Workout?, then next: @escaping (Bool) -> Void) {
         enqueue { health in
-            let mindful = live?.activity == .meditation
-            defer { next(mindful ? health.canWriteMindful : health.isRecording) }
-            switch HealthPlan.reconcile(live: mindful ? nil : live?.id, session: health.sessionWorkoutID) {
+            let recorded = live?.activity.hasSession == false ? nil : live
+            defer {
+                switch live?.activity {
+                case .meditation: next(health.canWriteMindful)
+                case .swimming: next(health.canWrite)
+                default: next(health.isRecording)
+                }
+            }
+            switch HealthPlan.reconcile(live: recorded?.id, session: health.sessionWorkoutID) {
             case .none:
                 break
             case .keep:
@@ -89,6 +95,11 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             if workout.activity == .meditation {
                 health.discardSession()
                 await health.saveMindful(workout, link: link)
+                return
+            }
+            if !workout.activity.hasSession {
+                health.discardSession()
+                await health.saveWorkout(workout, link: link)
                 return
             }
             guard let session = health.session, health.sessionWorkoutID == workout.id,
@@ -287,6 +298,25 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         }
     }
 
+    private func saveWorkout(_ workout: Workout, link: (String, Double) -> Void) async {
+        guard canWrite, let end = workout.finishedAt else {
+            return
+        }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = workout.activity.healthType
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        do {
+            try await builder.beginCollection(at: workout.startedAt)
+            try await builder.addMetadata([HKMetadataKeyExternalUUID: workout.id])
+            try await builder.endCollection(at: end)
+            if let saved = try await builder.finishWorkout() {
+                link(saved.uuid.uuidString, 0)
+            }
+        } catch {
+            logger.error("save: \(error)")
+        }
+    }
+
     private func discardSession() {
         guard let session else {
             return
@@ -338,6 +368,10 @@ extension ActivityKind {
         case .dance: .cardioDance
         case .other: .other
         }
+    }
+
+    var hasSession: Bool {
+        self != .meditation && self != .swimming
     }
 
     var distanceType: HKQuantityType? {

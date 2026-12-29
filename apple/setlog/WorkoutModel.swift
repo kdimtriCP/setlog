@@ -44,7 +44,8 @@ final class WorkoutModel {
             heartRate: heartRate?.bpm,
             heartRateAt: heartRate?.at,
             energy: energy,
-            mindful: current?.workout.activity == .meditation
+            mindful: current?.workout.activity == .meditation,
+            hasSession: current?.workout.activity.hasSession ?? true
         )
     }
 

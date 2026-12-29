@@ -8,12 +8,16 @@ nonisolated struct WorkoutActivity: ActivityAttributes {
         let heartRateAt: Date?
         let energy: Int?
         let mindful: Bool
+        let hasSession: Bool
 
         var label: String {
             guard inHealth else {
                 return "Без записи в «Здоровье»"
             }
-            return mindful ? "Запишется в «Осознанность»" : "Пишется в «Здоровье»"
+            if hasSession {
+                return "Пишется в «Здоровье»"
+            }
+            return mindful ? "Запишется в «Осознанность»" : "Запишется в «Здоровье»"
         }
     }
 
