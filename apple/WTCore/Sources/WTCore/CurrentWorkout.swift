@@ -19,6 +19,33 @@ public struct Workout: Sendable, Equatable, Identifiable {
     public let finishedAt: Date?
     public let notes: String
     public let hkWorkoutUUID: String?
+    public let activity: ActivityKind
+    public let distanceM: Double
+    public let source: String
+
+    public init(
+        id: String,
+        name: String,
+        templateID: String?,
+        startedAt: Date,
+        finishedAt: Date?,
+        notes: String,
+        hkWorkoutUUID: String?,
+        activity: ActivityKind = .strength,
+        distanceM: Double = 0,
+        source: String = ""
+    ) {
+        self.id = id
+        self.name = name
+        self.templateID = templateID
+        self.startedAt = startedAt
+        self.finishedAt = finishedAt
+        self.notes = notes
+        self.hkWorkoutUUID = hkWorkoutUUID
+        self.activity = activity
+        self.distanceM = distanceM
+        self.source = source
+    }
 }
 
 public struct WorkoutExercise: Sendable, Equatable {
@@ -89,7 +116,10 @@ extension Workout {
             startedAt: Date(proto.startedAt),
             finishedAt: proto.hasFinishedAt ? Date(proto.finishedAt) : nil,
             notes: proto.notes,
-            hkWorkoutUUID: proto.hkWorkoutUuid.isEmpty ? nil : proto.hkWorkoutUuid
+            hkWorkoutUUID: proto.hkWorkoutUuid.isEmpty ? nil : proto.hkWorkoutUuid,
+            activity: ActivityKind(rawValue: proto.activity.rawValue) ?? .other,
+            distanceM: proto.distanceM,
+            source: proto.source
         )
     }
 
@@ -104,6 +134,9 @@ extension Workout {
         }
         proto.notes = notes
         proto.hkWorkoutUuid = hkWorkoutUUID ?? ""
+        proto.activity = Setlog_V1_ActivityKind(rawValue: activity.rawValue)!
+        proto.distanceM = distanceM
+        proto.source = source
         return proto
     }
 }
