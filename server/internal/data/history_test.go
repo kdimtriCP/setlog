@@ -89,7 +89,7 @@ func TestCompletedSetsReadsEveryField(t *testing.T) {
 		}),
 		upsert("w1", setlog.KindWorkout, at(1), setlog.Workout{
 			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: started.Add(time.Hour),
-			Notes: "heavy", HKWorkoutUUID: "hk-1",
+			Notes: "heavy", HKWorkoutUUID: "hk-1", Activity: setlog.ActivityKindYoga, DistanceM: 5012.5, Source: "Strava",
 		}),
 		upsert("we1", setlog.KindWorkoutExercise, at(1), setlog.WorkoutExercise{
 			ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 3, Notes: "belt",
@@ -105,7 +105,7 @@ func TestCompletedSetsReadsEveryField(t *testing.T) {
 	require.Equal(t, []setlog.LoggedSet{{
 		Workout: setlog.Workout{
 			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: started.Add(time.Hour),
-			Notes: "heavy", HKWorkoutUUID: "hk-1",
+			Notes: "heavy", HKWorkoutUUID: "hk-1", Activity: setlog.ActivityKindYoga, DistanceM: 5012.5, Source: "Strava",
 		},
 		WorkoutExercise: setlog.WorkoutExercise{
 			ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 3, Notes: "belt",
@@ -157,6 +157,32 @@ func TestCompletedSetsOrder(t *testing.T) {
 	logged, err := NewHistoryStore(db).CompletedSets(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, []string{"s-b1-1", "s-b2-1", "s-b2-2", "s-c1-1", "s-a1-1"}, setIDs(logged))
+}
+
+func TestFinishedActivities(t *testing.T) {
+	run := setlog.Workout{
+		ID: "w-run", Name: "run", TemplateID: "tpl-1", StartedAt: at(20), FinishedAt: at(80),
+		Notes: "easy", HKWorkoutUUID: "hk-1", Activity: setlog.ActivityKindRunning, DistanceM: 5012.5, Source: "Strava",
+	}
+	yoga := setlog.Workout{
+		ID: "w-yoga", Name: "yoga", StartedAt: at(10), FinishedAt: at(70), Activity: setlog.ActivityKindYoga,
+	}
+	open, gone, strength := yoga, yoga, yoga
+	open.ID, open.FinishedAt = "w-open", time.Time{}
+	gone.ID = "w-gone"
+	strength.ID, strength.Activity = "w-strength", setlog.ActivityKindUnspecified
+	db := historyDB(t,
+		upsert("a", setlog.KindWorkout, at(1), run),
+		upsert("b", setlog.KindWorkout, at(1), yoga),
+		upsert("c", setlog.KindWorkout, at(1), open),
+		upsert("d", setlog.KindWorkout, at(1), gone),
+		remove("e", setlog.KindWorkout, at(2), gone.ID),
+		upsert("f", setlog.KindWorkout, at(1), strength),
+	)
+
+	activities, err := NewHistoryStore(db).FinishedActivities(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, []setlog.Workout{yoga, run}, activities)
 }
 
 func TestExercisesSkipsDeleted(t *testing.T) {

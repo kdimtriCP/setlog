@@ -112,6 +112,9 @@ func workoutFromProto(m *setlogv1.Workout) (setlog.Workout, error) {
 		FinishedAt:    finished,
 		Notes:         m.GetNotes(),
 		HKWorkoutUUID: m.GetHkWorkoutUuid(),
+		Activity:      setlog.ActivityKind(m.GetActivity()),
+		DistanceM:     m.GetDistanceM(),
+		Source:        m.GetSource(),
 	}, nil
 }
 
@@ -238,6 +241,9 @@ func workoutToProto(w setlog.Workout) *setlogv1.Workout {
 		FinishedAt:    timeToProto(w.FinishedAt),
 		Notes:         w.Notes,
 		HkWorkoutUuid: w.HKWorkoutUUID,
+		Activity:      setlogv1.ActivityKind(w.Activity),
+		DistanceM:     w.DistanceM,
+		Source:        w.Source,
 	}
 }
 
