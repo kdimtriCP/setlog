@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import WTCore
 import WTProto
@@ -99,5 +100,34 @@ struct CatalogTests {
             try Catalog.replaceAll(exercises: [], templates: [shuffled], in: db)
         }
         #expect(try store.templates() == [template])
+    }
+
+    @Test func watchKeepsTemplateSets() throws {
+        let store = try database.open()
+        var template = Template(Fixtures.template("push", exerciseIDs: ["bench"]))
+        template.items[0].sets = [
+            TemplateSet(type: .warmup, weightKg: 32, reps: 10),
+            TemplateSet(weightKg: 34.5, reps: 8),
+            TemplateSet(durationSec: 600, distanceM: 2000),
+        ]
+        try store.db.write { db in try Catalog.replaceAll(exercises: [], templates: [template], in: db) }
+        #expect(try store.templates() == [template])
+        #expect(try store.template(id: "push") == template)
+    }
+
+    @Test func itemsStoredBeforeSetsKeepTargets() throws {
+        let queue = try DatabaseQueue(path: database.path.path)
+        try WatchDatabase.migrator.migrate(queue, upTo: "v1")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO snapshot_templates (id, name, position, archived) VALUES ('t', 'T', 1, 0)")
+            try db.execute(sql: """
+            INSERT INTO snapshot_template_items
+                (template_id, position, exercise_id, target_sets, target_reps, rest_sec, superset_group, notes)
+            VALUES ('t', 1, 'bench', 3, 8, 0, 0, '')
+            """)
+        }
+        try queue.close()
+        let sets = try database.open().templates().first?.items.first?.sets
+        #expect(sets == Array(repeating: TemplateSet(reps: 8), count: 3))
     }
 }
