@@ -83,7 +83,7 @@ struct WatchStoreTests {
         #expect(current.exercises.map(\.position) == [1, 2, 3])
     }
 
-    @Test func completedSetIsVisibleAndUpdatesLastSets() throws {
+    @Test func completedSetIsVisible() throws {
         let store = try openWithTemplate()
         let started = try store.startWorkout(name: "Push", templateID: "push")
         let current = try store.completeSet(draft(started.exercises[0].id, weightKg: 60))
@@ -92,10 +92,6 @@ struct WatchStoreTests {
         #expect(set.position == 1)
         #expect(set.weightKg == 60)
         #expect(set.completedAt != nil)
-        let lastSets = try #require(try store.lastSets(exerciseID: "bench"))
-        #expect(lastSets.sets == [set])
-        #expect(lastSets.workoutDate == started.workout.startedAt)
-        #expect(try store.lastSets(exerciseID: "row") == nil)
         let last = try #require(try store.outboxEvents().last)
         #expect(last.kind == .set)
         #expect(last.entityID == set.id)
@@ -196,7 +192,7 @@ struct WatchStoreTests {
         #expect(try store.template(id: "pull") == nil)
     }
 
-    @Test func updateSetKeepsIdentityAndRewritesLastSets() throws {
+    @Test func updateSetKeepsIdentity() throws {
         let store = try openWithTemplate()
         let started = try store.startWorkout(name: "Push", templateID: "push")
         let bench = started.exercises[0].id
@@ -213,7 +209,6 @@ struct WatchStoreTests {
         #expect(set.weightKg == 65)
         #expect(set.type == .warmup)
         #expect(set.rpe == 8.5)
-        #expect(try store.lastSets(exerciseID: "bench")?.sets == [set])
         let last = try #require(try store.outboxEvents().last)
         #expect(last.op == .upsert)
         #expect(last.entityID == set.id)
@@ -229,7 +224,7 @@ struct WatchStoreTests {
         #expect(try store.pendingEvents(limit: 10).count == before)
     }
 
-    @Test func deleteSetEmitsDeleteAndShrinksLastSets() throws {
+    @Test func deleteSetEmitsDelete() throws {
         let store = try openWithTemplate()
         let started = try store.startWorkout(name: "Push", templateID: "push")
         let bench = started.exercises[0].id
@@ -237,36 +232,57 @@ struct WatchStoreTests {
         let two = try store.completeSet(draft(bench, weightKg: 62.5)).sets
         let current = try store.deleteSet(id: two[1].id)
         #expect(current.sets == [two[0]])
-        #expect(try store.lastSets(exerciseID: "bench")?.sets == [two[0]])
         let last = try #require(try store.outboxEvents().last)
         #expect(last.op == .delete)
         #expect(last.kind == .set)
         #expect(last.entityID == two[1].id)
         #expect(last.payload == nil)
-        _ = try store.deleteSet(id: two[0].id)
-        #expect(try store.lastSets(exerciseID: "bench") == nil)
     }
 
-    @Test func deleteSetKeepsPreviousWorkoutLastSets() throws {
+    private func openWithPrevious() throws -> WatchStore {
         let store = try database.open()
         let previous = Setlog_V1_LastSets.with { lastSets in
-            lastSets.exerciseID = "row"
+            lastSets.exerciseID = "bench"
             lastSets.workoutDate = .init(seconds: 1_788_000_000)
-            lastSets.sets = [.with { set in
-                set.id = "old"
-                set.type = .normal
-                set.weightKg = 40
-            }]
+            lastSets.sets = [Fixtures.set("old", workoutExerciseID: "old-we", position: 1, weightKg: 32)]
         }
         try store.loadSnapshot(Fixtures.snapshot(
             version: 1,
             exerciseIDs: ["bench", "row"],
-            templates: [Fixtures.template("push", exerciseIDs: ["bench", "row"])],
+            templates: [Fixtures.template("push", exerciseIDs: ["bench", "row", "bench"])],
             lastSets: [previous]
         ))
-        let started = try store.startWorkout(name: "Push", templateID: "push")
-        let set = try store.completeSet(draft(started.exercises[0].id, weightKg: 60)).sets[0]
+        return store
+    }
+
+    @Test func liveSetsDoNotTouchLastSets() throws {
+        let store = try openWithPrevious()
+        let bench = try store.startWorkout(name: "Push", templateID: "push").exercises[0].id
+        let set = try store.completeSet(draft(bench, weightKg: 32.5)).sets[0]
+        #expect(try store.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [32])
+        _ = try store.updateSet(id: set.id, draft(bench, weightKg: 35))
+        #expect(try store.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [32])
         _ = try store.deleteSet(id: set.id)
-        #expect(try store.lastSets(exerciseID: "row")?.sets.map(\.id) == ["old"])
+        #expect(try store.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [32])
+    }
+
+    @Test func cancelKeepsLastSets() throws {
+        let store = try openWithPrevious()
+        let bench = try store.startWorkout(name: "Push", templateID: "push").exercises[0].id
+        _ = try store.completeSet(draft(bench, weightKg: 32.5))
+        try store.cancelWorkout()
+        #expect(try store.lastSets(exerciseID: "bench")?.sets.map(\.weightKg) == [32])
+    }
+
+    @Test func finishWritesLastSetsInWorkoutOrder() throws {
+        let store = try openWithPrevious()
+        let started = try store.startWorkout(name: "Push", templateID: "push")
+        _ = try store.completeSet(draft(started.exercises[2].id, weightKg: 40))
+        _ = try store.completeSet(draft(started.exercises[0].id, weightKg: 32.5))
+        try store.finishWorkout(notes: "")
+        let all = try store.lastSets()
+        #expect(all["bench"]?.sets.map(\.weightKg) == [32.5, 40])
+        #expect(all["bench"]?.workoutDate == started.workout.startedAt)
+        #expect(all["row"] == nil)
     }
 }

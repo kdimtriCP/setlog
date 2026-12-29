@@ -37,21 +37,6 @@ public struct SetEntry: Sendable, Equatable {
         return step
     }
 
-    public static func previous(
-        for workoutExerciseID: String,
-        in current: CurrentWorkout,
-        lastSets: LastSets?
-    ) -> WorkoutSet? {
-        guard let lastSets else {
-            return nil
-        }
-        if lastSets.workoutDate.milliseconds == current.workout.startedAt.milliseconds {
-            return lastSets.sets.last
-        }
-        let next = current.sets.count(where: { $0.workoutExerciseID == workoutExerciseID }) + 1
-        return lastSets.sets.first { $0.position == next } ?? lastSets.sets.last
-    }
-
     public init(prefill: WorkoutSet?) {
         weightKg = prefill?.weightKg ?? 0
         reps = prefill?.reps ?? 0

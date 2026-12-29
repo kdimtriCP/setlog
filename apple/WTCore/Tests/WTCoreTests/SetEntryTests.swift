@@ -3,8 +3,6 @@ import Testing
 @testable import WTCore
 
 struct SetEntryTests {
-    let database = TemporaryDatabase()
-
     static let expectedFields: [ExerciseKind: [SetField]] = [
         .weightReps: [.weight, .reps],
         .bodyweightReps: [.reps],
@@ -28,22 +26,6 @@ struct SetEntryTests {
             distanceM: 500,
             rpe: 9,
             completedAt: started
-        )
-    }
-
-    static func current(sets: [WorkoutSet]) -> CurrentWorkout {
-        CurrentWorkout(
-            workout: Workout(
-                id: "w",
-                name: "W",
-                templateID: nil,
-                startedAt: started,
-                finishedAt: nil,
-                notes: "",
-                hkWorkoutUUID: nil
-            ),
-            exercises: [WorkoutExercise(id: "we", workoutID: "w", exerciseID: "bench", position: 1, supersetGroup: 0, notes: "")],
-            sets: sets
         )
     }
 
@@ -88,42 +70,6 @@ struct SetEntryTests {
 
     @Test func rpeValuesAreZeroAndSixToTenByHalf() {
         #expect(SetEntry.rpeValues == [0, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10])
-    }
-
-    @Test func previousIsTodaysLastSetWhenLastSetsBelongToThisWorkout() {
-        let today = [Self.set("s1", exercise: "we", position: 1, weightKg: 60), Self.set("s2", exercise: "we", position: 2, weightKg: 62.5)]
-        let lastSets = LastSets(exerciseID: "bench", workoutDate: Self.started, sets: today)
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: today), lastSets: lastSets)?.id == "s2")
-    }
-
-    @Test func previousIsSamePositionOfPreviousWorkout() {
-        let old = (1 ... 3).map { Self.set("old\($0)", exercise: "x", position: $0, weightKg: Double(50 + $0)) }
-        let lastSets = LastSets(exerciseID: "bench", workoutDate: Date(milliseconds: 1_788_000_000_000), sets: old)
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: []), lastSets: lastSets)?.id == "old1")
-        let one = [Self.set("s1", exercise: "we", position: 1, weightKg: 60)]
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: lastSets)?.id == "old2")
-        let short = LastSets(exerciseID: "bench", workoutDate: lastSets.workoutDate, sets: Array(old.prefix(1)))
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: short)?.id == "old1")
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: nil) == nil)
-    }
-
-    @Test func secondSetShowsFirstAsPrevious() throws {
-        let store = try database.open()
-        _ = try store.startWorkout(name: "A", templateID: nil)
-        let added = try store.addNewExercise(name: "Bench", kind: .weightReps)
-        let workoutExercise = try #require(added.exercises.first)
-        let entry = SetEntry(prefill: nil)
-        var first = entry
-        first.weightKg = 60
-        first.reps = 5
-        let current = try store.completeSet(first.draft(workoutExerciseID: workoutExercise.id, kind: .weightReps))
-        let previous = try SetEntry.previous(
-            for: workoutExercise.id,
-            in: current,
-            lastSets: store.lastSets(exerciseID: workoutExercise.exerciseID)
-        )
-        #expect(previous == current.sets.first)
-        #expect(SetEntry(prefill: previous).weightKg == 60)
     }
 
     @Test func textFieldsParseBothSeparators() throws {
