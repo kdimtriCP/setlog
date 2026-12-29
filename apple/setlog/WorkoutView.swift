@@ -6,10 +6,14 @@ struct WorkoutTab: View {
 
     var body: some View {
         Group {
-            if model.current == nil {
-                StartView()
+            if let workout = model.current?.workout {
+                if workout.activity == .strength {
+                    WorkoutView()
+                } else {
+                    ActivityView(workout: workout)
+                }
             } else {
-                WorkoutView()
+                StartView()
             }
         }
         .onAppear(perform: model.reload)
@@ -27,6 +31,9 @@ struct StartView: View {
             }
             Button("Пустая тренировка", systemImage: "plus") {
                 model.start(template: nil)
+            }
+            Section("Активности") {
+                ActivityButtons()
             }
             Section("Шаблоны") {
                 if model.templates.isEmpty {
