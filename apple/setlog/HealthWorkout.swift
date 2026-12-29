@@ -5,7 +5,7 @@ import WTCore
 
 @MainActor
 final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
-    var onMetrics: (HeartRate?, Int?) -> Void = { _, _ in }
+    var onMetrics: (HeartRate?, Int?, Double?) -> Void = { _, _, _ in }
     private let store = HKHealthStore()
     private let logger = Logger(subsystem: "com.kdimtri.setlog", category: "health")
     private var session: HKWorkoutSession? {
@@ -14,6 +14,7 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
 
     private var heartRate: HeartRate?
     private var energy: Int?
+    private var distance: Double?
     private var heartRateQuery: Task<Void, Never>?
     private var queue: Task<Void, Never>?
 
@@ -46,8 +47,16 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             }
             do {
                 try await health.store.requestAuthorization(
-                    toShare: [.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)],
-                    read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+                    toShare: [
+                        .workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+                        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling),
+                        HKCategoryType(.mindfulSession),
+                    ],
+                    read: [
+                        .workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned),
+                        HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling),
+                        HKQuantityType(.distanceSwimming),
+                    ]
                 )
             } catch {
                 health.logger.error("authorization: \(error)")
@@ -57,8 +66,9 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
 
     func reconcile(_ live: Workout?, then next: @escaping (Bool) -> Void) {
         enqueue { health in
-            defer { next(health.isRecording) }
-            switch HealthPlan.reconcile(live: live?.id, session: health.sessionWorkoutID) {
+            let mindful = live?.activity == .meditation
+            defer { next(mindful ? health.canWriteMindful : health.isRecording) }
+            switch HealthPlan.reconcile(live: mindful ? nil : live?.id, session: health.sessionWorkoutID) {
             case .none:
                 break
             case .keep:
@@ -74,8 +84,13 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         }
     }
 
-    func finish(_ workout: Workout, link: @escaping (String) -> Void) {
+    func finish(_ workout: Workout, link: @escaping (String, Double) -> Void) {
         enqueue { health in
+            if workout.activity == .meditation {
+                health.discardSession()
+                await health.saveMindful(workout, link: link)
+                return
+            }
             guard let session = health.session, health.sessionWorkoutID == workout.id,
                   let end = workout.finishedAt
             else {
@@ -90,7 +105,8 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
                 let saved = try await builder.finishWorkout()
                 session.end()
                 if let saved {
-                    link(saved.uuid.uuidString)
+                    let distance = workout.activity.distanceType.flatMap { saved.statistics(for: $0)?.sumQuantity() }
+                    link(saved.uuid.uuidString, distance?.doubleValue(for: .meter()) ?? 0)
                 }
             } catch {
                 session.end()
@@ -105,8 +121,12 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
                 return
             }
             do {
+                let predicate = HKQuery.predicateForObject(with: id)
                 let query = HKSampleQueryDescriptor(
-                    predicates: [.workout(HKQuery.predicateForObject(with: id))],
+                    predicates: [
+                        .sample(type: .workoutType(), predicate: predicate),
+                        .sample(type: HKCategoryType(.mindfulSession), predicate: predicate),
+                    ],
                     sortDescriptors: []
                 )
                 let ours = try await query.result(for: health.store).filter {
@@ -137,8 +157,9 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         heartRateQuery = nil
         heartRate = nil
         energy = nil
+        distance = nil
         guard let builder = session?.associatedWorkoutBuilder() else {
-            onMetrics(nil, nil)
+            onMetrics(nil, nil, nil)
             return
         }
         builder.delegate = self
@@ -153,7 +174,9 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         }
         energy = builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()
             .map { Int($0.doubleValue(for: .kilocalorie()).rounded()) }
-        onMetrics(heartRate, energy)
+        distance = session.flatMap { ActivityKind($0.workoutConfiguration.activityType).distanceType }
+            .flatMap { builder.statistics(for: $0)?.sumQuantity()?.doubleValue(for: .meter()) }
+        onMetrics(heartRate, energy, distance)
     }
 
     private func queryHeartRate() {
@@ -175,7 +198,7 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
                     }
                     if let last = update.addedSamples.max(by: { $0.endDate < $1.endDate }) {
                         heartRate = HeartRate.latest(heartRate, Self.heartRate(last.quantity, at: last.endDate))
-                        onMetrics(heartRate, energy)
+                        onMetrics(heartRate, energy, distance)
                     }
                 }
             } catch {
@@ -200,6 +223,11 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             && store.authorizationStatus(for: .workoutType()) == .sharingAuthorized
     }
 
+    private var canWriteMindful: Bool {
+        HKHealthStore.isHealthDataAvailable()
+            && store.authorizationStatus(for: HKCategoryType(.mindfulSession)) == .sharingAuthorized
+    }
+
     private var isRecording: Bool {
         session.map { $0.state != .stopped && $0.state != .ended } ?? false
     }
@@ -209,8 +237,8 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
             return
         }
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .traditionalStrengthTraining
-        configuration.locationType = .indoor
+        configuration.activityType = workout.activity.healthType
+        configuration.locationType = workout.activity.measuresDistance ? .outdoor : .indoor
         let session: HKWorkoutSession
         do {
             session = try HKWorkoutSession(healthStore: store, configuration: configuration)
@@ -240,6 +268,25 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         }
     }
 
+    private func saveMindful(_ workout: Workout, link: (String, Double) -> Void) async {
+        guard canWriteMindful, let end = workout.finishedAt else {
+            return
+        }
+        let sample = HKCategorySample(
+            type: HKCategoryType(.mindfulSession),
+            value: HKCategoryValue.notApplicable.rawValue,
+            start: workout.startedAt,
+            end: end,
+            metadata: [HKMetadataKeyExternalUUID: workout.id]
+        )
+        do {
+            try await store.save(sample)
+            link(sample.uuid.uuidString, 0)
+        } catch {
+            logger.error("mindful: \(error)")
+        }
+    }
+
     private func discardSession() {
         guard let session else {
             return
@@ -253,6 +300,52 @@ final class HealthWorkout: NSObject, HKLiveWorkoutBuilderDelegate {
         queue = Task { [previous = queue] in
             await previous?.value
             await body(self)
+        }
+    }
+}
+
+extension ActivityKind {
+    init(_ type: HKWorkoutActivityType) {
+        self = switch type {
+        case .traditionalStrengthTraining, .functionalStrengthTraining: .strength
+        case .running: .running
+        case .walking: .walking
+        case .hiking: .hiking
+        case .cycling: .cycling
+        case .yoga: .yoga
+        case .pilates: .pilates
+        case .flexibility: .stretching
+        case .swimming: .swimming
+        case .highIntensityIntervalTraining: .hiit
+        case .cardioDance, .socialDance: .dance
+        default: .other
+        }
+    }
+
+    var healthType: HKWorkoutActivityType {
+        switch self {
+        case .strength: .traditionalStrengthTraining
+        case .running: .running
+        case .walking: .walking
+        case .hiking: .hiking
+        case .cycling: .cycling
+        case .yoga: .yoga
+        case .pilates: .pilates
+        case .stretching: .flexibility
+        case .meditation: .mindAndBody
+        case .swimming: .swimming
+        case .hiit: .highIntensityIntervalTraining
+        case .dance: .cardioDance
+        case .other: .other
+        }
+    }
+
+    var distanceType: HKQuantityType? {
+        switch self {
+        case .running, .walking, .hiking: HKQuantityType(.distanceWalkingRunning)
+        case .cycling: HKQuantityType(.distanceCycling)
+        case .swimming: HKQuantityType(.distanceSwimming)
+        default: nil
         }
     }
 }

@@ -12,7 +12,7 @@ struct MetricsRow: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if state.inHealth {
+                if state.inHealth, !state.mindful {
                     metric(state.heartRate, unit: "уд/мин", icon: "heart.fill", color: .red, dimmed: isStale)
                     metric(state.energy, unit: "ккал", icon: "flame.fill", color: .orange, dimmed: false)
                 }
@@ -25,7 +25,7 @@ struct MetricsRow: View {
     }
 
     private var caption: Text {
-        guard state.inHealth else {
+        guard state.inHealth, !state.mindful else {
             return Text(state.label)
         }
         guard let at = state.heartRateAt else {
