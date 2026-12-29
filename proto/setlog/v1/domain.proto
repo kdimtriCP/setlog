@@ -24,6 +24,22 @@ enum SetType {
   SET_TYPE_FAILURE = 4;
 }
 
+enum ActivityKind {
+  ACTIVITY_KIND_UNSPECIFIED = 0;
+  ACTIVITY_KIND_RUNNING = 1;
+  ACTIVITY_KIND_WALKING = 2;
+  ACTIVITY_KIND_HIKING = 3;
+  ACTIVITY_KIND_CYCLING = 4;
+  ACTIVITY_KIND_YOGA = 5;
+  ACTIVITY_KIND_PILATES = 6;
+  ACTIVITY_KIND_STRETCHING = 7;
+  ACTIVITY_KIND_MEDITATION = 8;
+  ACTIVITY_KIND_SWIMMING = 9;
+  ACTIVITY_KIND_HIIT = 10;
+  ACTIVITY_KIND_DANCE = 11;
+  ACTIVITY_KIND_OTHER = 12;
+}
+
 message Exercise {
   string id = 1;
   string name = 2;
@@ -69,6 +85,9 @@ message Workout {
   google.protobuf.Timestamp finished_at = 5;
   string notes = 6;
   string hk_workout_uuid = 7;
+  ActivityKind activity = 8;
+  double distance_m = 9;
+  string source = 10;
 }
 
 message WorkoutExercise {
