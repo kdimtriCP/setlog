@@ -10,7 +10,12 @@ final class WorkoutModel {
     private(set) var exercises: [Exercise] = []
     private(set) var templates: [Template] = []
     private(set) var template: Template?
+    private(set) var tables: [SetTable] = []
+    private(set) var next: SetRowID?
+    private(set) var live: LiveWorkout?
     var error: String?
+    @ObservationIgnored private var lastSets: [String: LastSets] = [:]
+    @ObservationIgnored private var drafts = SetDrafts()
     @ObservationIgnored private var link: WatchLink?
 
     static func open() throws -> WorkoutModel {
@@ -30,7 +35,8 @@ final class WorkoutModel {
             store: store,
             onSnapshot: { [weak self] in self?.reload() },
             onError: { [weak self] in self?.error = $0 },
-            onLive: {
+            onLive: { [weak self] in
+                self?.live = $0
                 if $0 == nil {
                     HealthSensor.shared?.stop()
                 }
@@ -40,26 +46,31 @@ final class WorkoutModel {
         link.activate()
     }
 
-    var progress: [ExerciseProgress] {
-        current.map { WorkoutProgress.build($0, exercises: exercises, template: template) } ?? []
-    }
-
     func exercise(id: String) -> Exercise? {
         exercises.first { $0.id == id }
     }
 
-    func workoutExercise(id: String) -> WorkoutExercise? {
-        current?.exercises.first { $0.id == id }
+    func table(id: String) -> SetTable? {
+        tables.first { $0.id == id }
     }
 
-    func lastSets(exerciseID: String) -> LastSets? {
-        (try? store.lastSets(exerciseID: exerciseID)) ?? nil
+    func row(in table: SetTable) -> SetRow {
+        table.rows.first { $0.id == next } ?? table.entering(last: lastSets[table.workoutExercise.exerciseID])
+    }
+
+    func plannedSets(in table: SetTable) -> Int? {
+        let item = current.flatMap { current in
+            template.flatMap { WorkoutProgress.item(for: table.workoutExercise, in: current, template: $0) }
+        }
+        return SetPlan.count(item: item, last: lastSets[table.workoutExercise.exerciseID])
     }
 
     func start(template: Template?) {
         perform {
             current = try store.startWorkout(name: template?.name ?? "Тренировка", templateID: template?.id)
             self.template = template
+            lastSets = try store.lastSets()
+            drafts = SetDrafts()
         }
     }
 
@@ -74,10 +85,27 @@ final class WorkoutModel {
         }
     }
 
-    func completeSet(_ draft: SetDraft) -> WorkoutSet? {
-        let before = Set(current?.sets.map(\.id) ?? [])
-        perform { current = try store.completeSet(draft) }
-        return current?.sets.first { !before.contains($0.id) }
+    func complete(_ row: SetRow, in table: SetTable) {
+        perform {
+            current = try store.completeSet(
+                row.entry.draft(workoutExerciseID: table.id, kind: table.kind),
+                position: row.id.position
+            )
+            drafts.complete(row, in: table)
+        }
+    }
+
+    func completeLive(_ row: SetRowID, _ entry: SetEntry) async {
+        guard let live, let link else {
+            return
+        }
+        do {
+            self.live = try await link.complete(LiveCompletion(workoutID: live.workout.id, row: row, entry: entry))
+        } catch let LinkError.rejected(text) {
+            error = text
+        } catch {
+            self.error = "iPhone не отвечает"
+        }
     }
 
     func updateSet(id: String, _ draft: SetDraft) {
@@ -116,6 +144,7 @@ final class WorkoutModel {
             exercises = try store.exercises()
             templates = try store.templates().filter { !$0.archived }
             template = try current?.workout.templateID.flatMap { try store.template(id: $0) }
+            lastSets = try store.lastSets()
         }
     }
 
@@ -126,5 +155,13 @@ final class WorkoutModel {
             self.error = String(describing: error)
             current = (try? store.currentWorkout()) ?? nil
         }
+        rebuild()
+    }
+
+    private func rebuild() {
+        tables = current.map {
+            GuidedWorkout.tables($0, exercises: exercises, template: template, lastSets: lastSets, drafts: drafts)
+        } ?? []
+        next = GuidedWorkout.next(tables)
     }
 }
