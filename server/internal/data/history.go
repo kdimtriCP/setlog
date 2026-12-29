@@ -23,6 +23,7 @@ FROM workout_exercises WHERE deleted = 0 AND exercise_id = ? ORDER BY id`
 
 const selectCompletedSets = `
 SELECT w.id, w.name, w.template_id, w.started_at, w.finished_at, w.notes, w.hk_workout_uuid,
+       w.activity, w.distance_m, w.source,
        we.id, we.workout_id, we.exercise_id, we.position, we.superset_group, we.notes,
        x.id, x.name, x.kind, x.default_rest_sec, x.weight_step_kg, x.notes, x.archived,
        s.id, s.workout_exercise_id, s.position, s.type, s.weight_kg, s.reps, s.duration_sec,
@@ -33,6 +34,10 @@ JOIN workouts w ON w.id = we.workout_id AND w.deleted = 0
 JOIN exercises x ON x.id = we.exercise_id AND x.deleted = 0
 WHERE s.deleted = 0 AND s.completed_at IS NOT NULL
 ORDER BY w.started_at, w.id, we.position, we.id, s.position, s.id`
+
+const selectFinishedActivities = `
+SELECT id, name, template_id, started_at, finished_at, notes, hk_workout_uuid, activity, distance_m, source
+FROM workouts WHERE deleted = 0 AND activity <> 0 AND finished_at IS NOT NULL ORDER BY started_at, id`
 
 type HistoryStore struct {
 	db *sql.DB
@@ -120,6 +125,7 @@ func (s *HistoryStore) CompletedSets(ctx context.Context) ([]setlog.LoggedSet, e
 		w, we, x, st := &l.Workout, &l.WorkoutExercise, &l.Exercise, &l.Set
 		if err := rows.Scan(
 			&w.ID, &w.Name, &w.TemplateID, &started, &finished, &w.Notes, &w.HKWorkoutUUID,
+			&w.Activity, &w.DistanceM, &w.Source,
 			&we.ID, &we.WorkoutID, &we.ExerciseID, &we.Position, &we.SupersetGroup, &we.Notes,
 			&x.ID, &x.Name, &x.Kind, &x.DefaultRestSec, &x.WeightStepKg, &x.Notes, &x.Archived,
 			&st.ID, &st.WorkoutExerciseID, &st.Position, &st.Type, &st.WeightKg, &st.Reps, &st.DurationSec,
@@ -132,6 +138,35 @@ func (s *HistoryStore) CompletedSets(ctx context.Context) ([]setlog.LoggedSet, e
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate completed sets: %w", err)
+	}
+
+	return out, nil
+}
+
+func (s *HistoryStore) FinishedActivities(ctx context.Context) ([]setlog.Workout, error) {
+	rows, err := s.db.QueryContext(ctx, selectFinishedActivities)
+	if err != nil {
+		return nil, fmt.Errorf("select finished activities: %w", err)
+	}
+	defer rows.Close()
+
+	var out []setlog.Workout
+	for rows.Next() {
+		var (
+			w                 setlog.Workout
+			started, finished sql.NullInt64
+		)
+		if err := rows.Scan(
+			&w.ID, &w.Name, &w.TemplateID, &started, &finished, &w.Notes, &w.HKWorkoutUUID,
+			&w.Activity, &w.DistanceM, &w.Source,
+		); err != nil {
+			return nil, fmt.Errorf("scan finished activity: %w", err)
+		}
+		w.StartedAt, w.FinishedAt = timeOrZero(started), timeOrZero(finished)
+		out = append(out, w)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate finished activities: %w", err)
 	}
 
 	return out, nil

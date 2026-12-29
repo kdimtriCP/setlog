@@ -11,6 +11,7 @@ type HistoryStore interface {
 	LogSize(ctx context.Context) (int64, error)
 	Exercises(ctx context.Context) ([]setlog.Exercise, error)
 	CompletedSets(ctx context.Context) ([]setlog.LoggedSet, error)
+	FinishedActivities(ctx context.Context) ([]setlog.Workout, error)
 }
 
 type HistoryReader struct {
@@ -55,29 +56,57 @@ func (h *HistoryReader) ExportRows(ctx context.Context, loc *time.Location) ([]s
 		return nil, err
 	}
 
-	rows := make([]setlog.HistoryRow, 0, len(logged))
+	activities, err := h.store.FinishedActivities(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]setlog.HistoryRow, 0, len(logged)+len(activities))
 	for _, l := range logged {
 		w := l.Workout
 		if w.FinishedAt.IsZero() {
 			continue
 		}
-		local := w.StartedAt.In(loc)
-		rows = append(rows, setlog.HistoryRow{
-			LocalStart: time.Date(local.Year(), local.Month(), local.Day(),
-				local.Hour(), local.Minute(), local.Second(), 0, time.UTC),
-			WorkoutName:  w.Name,
-			Duration:     w.FinishedAt.Sub(w.StartedAt),
-			ExerciseName: l.Exercise.Name,
-			Type:         l.Set.Type,
-			WeightKg:     l.Set.WeightKg,
-			Reps:         l.Set.Reps,
-			DurationSec:  l.Set.DurationSec,
-			DistanceM:    l.Set.DistanceM,
-			RPE:          l.Set.RPE,
-		})
+		for len(activities) > 0 && activities[0].StartedAt.Before(w.StartedAt) {
+			rows = append(rows, activityRow(activities[0], loc))
+			activities = activities[1:]
+		}
+		row := workoutRow(w, loc)
+		row.ExerciseName = l.Exercise.Name
+		row.Type = l.Set.Type
+		row.WeightKg = l.Set.WeightKg
+		row.Reps = l.Set.Reps
+		row.DurationSec = l.Set.DurationSec
+		row.DistanceM = l.Set.DistanceM
+		row.RPE = l.Set.RPE
+		rows = append(rows, row)
+	}
+	for _, w := range activities {
+		rows = append(rows, activityRow(w, loc))
 	}
 
 	return rows, nil
+}
+
+func activityRow(w setlog.Workout, loc *time.Location) setlog.HistoryRow {
+	row := workoutRow(w, loc)
+	row.ExerciseName = w.Name
+	row.Type = setlog.SetTypeNormal
+	row.DurationSec = int32(row.Duration / time.Second)
+	row.DistanceM = w.DistanceM
+
+	return row
+}
+
+func workoutRow(w setlog.Workout, loc *time.Location) setlog.HistoryRow {
+	local := w.StartedAt.In(loc)
+
+	return setlog.HistoryRow{
+		LocalStart: time.Date(local.Year(), local.Month(), local.Day(),
+			local.Hour(), local.Minute(), local.Second(), 0, time.UTC),
+		WorkoutName: w.Name,
+		Duration:    w.FinishedAt.Sub(w.StartedAt),
+	}
 }
 
 func lastSets(logged []setlog.LoggedSet) map[string]setlog.LastSets {

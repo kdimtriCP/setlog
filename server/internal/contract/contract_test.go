@@ -27,6 +27,13 @@ var specEnums = map[string]map[string]int32{
 		"SET_TYPE_UNSPECIFIED": 0, "SET_TYPE_NORMAL": 1,
 		"SET_TYPE_WARMUP": 2, "SET_TYPE_DROP": 3, "SET_TYPE_FAILURE": 4,
 	},
+	"ActivityKind": {
+		"ACTIVITY_KIND_UNSPECIFIED": 0, "ACTIVITY_KIND_RUNNING": 1, "ACTIVITY_KIND_WALKING": 2,
+		"ACTIVITY_KIND_HIKING": 3, "ACTIVITY_KIND_CYCLING": 4, "ACTIVITY_KIND_YOGA": 5,
+		"ACTIVITY_KIND_PILATES": 6, "ACTIVITY_KIND_STRETCHING": 7, "ACTIVITY_KIND_MEDITATION": 8,
+		"ACTIVITY_KIND_SWIMMING": 9, "ACTIVITY_KIND_HIIT": 10, "ACTIVITY_KIND_DANCE": 11,
+		"ACTIVITY_KIND_OTHER": 12,
+	},
 	"EntityKind": {
 		"ENTITY_KIND_UNSPECIFIED": 0, "ENTITY_KIND_EXERCISE": 1, "ENTITY_KIND_TEMPLATE": 2,
 		"ENTITY_KIND_WORKOUT": 3, "ENTITY_KIND_WORKOUT_EXERCISE": 4, "ENTITY_KIND_SET": 5,
@@ -118,6 +125,9 @@ var specFields = map[string]map[string]specField{
 		"finished_at":     {num: 5, kind: "message", typeName: "google.protobuf.Timestamp"},
 		"notes":           {num: 6, kind: "string"},
 		"hk_workout_uuid": {num: 7, kind: "string"},
+		"activity":        {num: 8, kind: "enum", typeName: "setlog.v1.ActivityKind"},
+		"distance_m":      {num: 9, kind: "double"},
+		"source":          {num: 10, kind: "string"},
 	},
 	"WorkoutExercise": {
 		"id":             {num: 1, kind: "string"},

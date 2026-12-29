@@ -48,11 +48,13 @@ func TestDecodePayloadRoundTrip(t *testing.T) {
 			kind: setlog.KindWorkout,
 			msg: &setlogv1.Workout{
 				Id: "w-1", Name: "legs day", TemplateId: "tpl-1", FinishedAt: timestamppb.New(completed),
-				Notes: "heavy", HkWorkoutUuid: "hk-1",
+				Notes: "heavy", HkWorkoutUuid: "hk-1", DistanceM: 5012.5, Source: "Strava",
+				Activity: setlogv1.ActivityKind_ACTIVITY_KIND_RUNNING,
 			},
 			want: setlog.Workout{
 				ID: "w-1", Name: "legs day", TemplateID: "tpl-1", FinishedAt: completed,
-				Notes: "heavy", HKWorkoutUUID: "hk-1",
+				Notes: "heavy", HKWorkoutUUID: "hk-1", DistanceM: 5012.5, Source: "Strava",
+				Activity: setlog.ActivityKindRunning,
 			},
 		},
 		{
@@ -146,6 +148,30 @@ func TestDecodePayloadEnumsMatchContract(t *testing.T) {
 		require.True(t, ok, wire.String())
 		require.Equal(t, want, set.Type, wire.String())
 	}
+
+	activities := map[setlogv1.ActivityKind]setlog.ActivityKind{
+		setlogv1.ActivityKind_ACTIVITY_KIND_UNSPECIFIED: setlog.ActivityKindUnspecified,
+		setlogv1.ActivityKind_ACTIVITY_KIND_RUNNING:     setlog.ActivityKindRunning,
+		setlogv1.ActivityKind_ACTIVITY_KIND_WALKING:     setlog.ActivityKindWalking,
+		setlogv1.ActivityKind_ACTIVITY_KIND_HIKING:      setlog.ActivityKindHiking,
+		setlogv1.ActivityKind_ACTIVITY_KIND_CYCLING:     setlog.ActivityKindCycling,
+		setlogv1.ActivityKind_ACTIVITY_KIND_YOGA:        setlog.ActivityKindYoga,
+		setlogv1.ActivityKind_ACTIVITY_KIND_PILATES:     setlog.ActivityKindPilates,
+		setlogv1.ActivityKind_ACTIVITY_KIND_STRETCHING:  setlog.ActivityKindStretching,
+		setlogv1.ActivityKind_ACTIVITY_KIND_MEDITATION:  setlog.ActivityKindMeditation,
+		setlogv1.ActivityKind_ACTIVITY_KIND_SWIMMING:    setlog.ActivityKindSwimming,
+		setlogv1.ActivityKind_ACTIVITY_KIND_HIIT:        setlog.ActivityKindHIIT,
+		setlogv1.ActivityKind_ACTIVITY_KIND_DANCE:       setlog.ActivityKindDance,
+		setlogv1.ActivityKind_ACTIVITY_KIND_OTHER:       setlog.ActivityKindOther,
+	}
+	require.Len(t, activities, len(setlogv1.ActivityKind_name))
+	for wire, want := range activities {
+		got, err := DecodePayload(setlog.KindWorkout, marshal(t, &setlogv1.Workout{Id: "w-1", Activity: wire}))
+		require.NoError(t, err)
+		workout, ok := got.(setlog.Workout)
+		require.True(t, ok, wire.String())
+		require.Equal(t, want, workout.Activity, wire.String())
+	}
 }
 
 func TestDecodePayloadRejects(t *testing.T) {
@@ -199,7 +225,7 @@ func TestEncodePayloadRoundTrip(t *testing.T) {
 		}},
 		{setlog.KindWorkout, setlog.Workout{
 			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: completed,
-			Notes: "heavy", HKWorkoutUUID: "hk-1",
+			Notes: "heavy", HKWorkoutUUID: "hk-1", Activity: setlog.ActivityKindOther, DistanceM: 5012.5, Source: "Strava",
 		}},
 		{setlog.KindWorkout, setlog.Workout{ID: "w-2", Name: "no times"}},
 		{setlog.KindWorkoutExercise, setlog.WorkoutExercise{

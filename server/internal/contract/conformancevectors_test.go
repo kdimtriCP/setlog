@@ -171,6 +171,18 @@ var vectors = []vector{
 		},
 	},
 	{
+		"workout-activity", "Activities carry kind, distance and source and have no sets; a later UPSERT replaces all three, a DELETE removes the activity.",
+		func(*testing.T) []*setlogv1.Event {
+			yoga := setlogv1.ActivityKind_ACTIVITY_KIND_YOGA
+			return append(twoWorkouts(),
+				upsert(20, at(20), activity(3, setlogv1.ActivityKind_ACTIVITY_KIND_RUNNING, 5012.5, "Strava")),
+				upsert(21, at(21), activity(4, setlogv1.ActivityKind_ACTIVITY_KIND_WALKING, 1200, "Strava")),
+				upsert(22, at(22), activity(4, yoga, 0, "")),
+				upsert(23, at(23), activity(5, yoga, 0, "")),
+				remove(24, at(24), setlogv1.EntityKind_ENTITY_KIND_WORKOUT, workoutID(5)))
+		},
+	},
+	{
 		"orphans-workout-deleted", "A workout is deleted without DELETEs for its children: they are not visible and not in last_sets.",
 		func(*testing.T) []*setlogv1.Event {
 			return append(twoWorkouts(),
@@ -377,6 +389,13 @@ func workout(n int, started time.Time) *setlogv1.Workout {
 
 func finished(w *setlogv1.Workout) *setlogv1.Workout {
 	w.FinishedAt = timestamppb.New(w.GetStartedAt().AsTime().Add(time.Hour))
+
+	return w
+}
+
+func activity(n int, kind setlogv1.ActivityKind, distanceM float64, source string) *setlogv1.Workout {
+	w := finished(workout(n, day(n)))
+	w.Name, w.Activity, w.DistanceM, w.Source = "Activity", kind, distanceM, source
 
 	return w
 }

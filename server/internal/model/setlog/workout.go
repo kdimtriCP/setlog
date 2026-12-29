@@ -12,6 +12,24 @@ const (
 	SetTypeFailure
 )
 
+type ActivityKind int32
+
+const (
+	ActivityKindUnspecified ActivityKind = iota
+	ActivityKindRunning
+	ActivityKindWalking
+	ActivityKindHiking
+	ActivityKindCycling
+	ActivityKindYoga
+	ActivityKindPilates
+	ActivityKindStretching
+	ActivityKindMeditation
+	ActivityKindSwimming
+	ActivityKindHIIT
+	ActivityKindDance
+	ActivityKindOther
+)
+
 type Workout struct {
 	ID            string
 	Name          string
@@ -20,6 +38,9 @@ type Workout struct {
 	FinishedAt    time.Time
 	Notes         string
 	HKWorkoutUUID string
+	Activity      ActivityKind
+	DistanceM     float64
+	Source        string
 }
 
 type WorkoutExercise struct {

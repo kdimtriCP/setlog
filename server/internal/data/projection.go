@@ -50,8 +50,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
 
 const upsertWorkout = `
 INSERT OR REPLACE INTO workouts
-    (id, occurred_at, event_id, deleted, name, template_id, started_at, finished_at, notes, hk_workout_uuid)
-VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`
+    (id, occurred_at, event_id, deleted, name, template_id, started_at, finished_at, notes, hk_workout_uuid,
+     activity, distance_m, source)
+VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 const upsertWorkoutExercise = `
 INSERT OR REPLACE INTO workout_exercises
@@ -181,7 +182,8 @@ func writeEntity(ctx context.Context, tx *sql.Tx, e setlog.Event) error {
 		err = writeTemplate(ctx, tx, e, x)
 	case setlog.Workout:
 		_, err = tx.ExecContext(ctx, upsertWorkout, e.EntityID, at, e.EventID,
-			x.Name, x.TemplateID, nanosOrNull(x.StartedAt), nanosOrNull(x.FinishedAt), x.Notes, x.HKWorkoutUUID)
+			x.Name, x.TemplateID, nanosOrNull(x.StartedAt), nanosOrNull(x.FinishedAt), x.Notes, x.HKWorkoutUUID,
+			x.Activity, x.DistanceM, x.Source)
 	case setlog.WorkoutExercise:
 		_, err = tx.ExecContext(ctx, upsertWorkoutExercise, e.EntityID, at, e.EventID,
 			x.WorkoutID, x.ExerciseID, x.Position, x.SupersetGroup, x.Notes)
