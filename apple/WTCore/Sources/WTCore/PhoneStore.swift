@@ -60,6 +60,30 @@ public final class PhoneStore: Sendable {
         }
     }
 
+    public func updateDistance(workoutID: String, distanceM: Double) throws {
+        try db.write { db in
+            guard var workout = try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: workoutID, db: db) else {
+                throw WatchStoreError.noWorkout
+            }
+            workout.distanceM = distanceM
+            try record([.upsert(.workout(workout))], in: db)
+        }
+    }
+
+    public func importWorkouts(_ workouts: [Workout]) throws -> Int {
+        try db.write { db in
+            var known = try Set(String.fetchAll(db, sql: "SELECT id FROM workouts"))
+            try known.formUnion(Replica.workouts(in: db).map { $0.hkWorkoutUuid.lowercased() })
+            let new = workouts.filter { !known.contains($0.id) }
+            try record(new.map { .upsert(.workout($0.proto)) }, in: db)
+            return new.count
+        }
+    }
+
+    public func recentActivities() throws -> [ActivityKind] {
+        try workouts().reversed().filter(\.source.isEmpty).map(\.activity)
+    }
+
     public func updateWorkoutExercise(id: String, notes: String) throws {
         try db.write { db in
             guard var workoutExercise = try Replica.entity(
@@ -111,7 +135,7 @@ public final class PhoneStore: Sendable {
         }
     }
 
-    public func linkHealthWorkout(workoutID: String, uuid: String) throws {
+    public func linkHealthWorkout(workoutID: String, uuid: String, distanceM: Double = 0) throws {
         try db.write { db in
             guard var workout = try Replica.entity(Setlog_V1_Workout.self, in: "workouts", id: workoutID, db: db) else {
                 throw WatchStoreError.noWorkout
@@ -120,6 +144,9 @@ public final class PhoneStore: Sendable {
                 return
             }
             workout.hkWorkoutUuid = uuid
+            if workout.distanceM == 0 {
+                workout.distanceM = distanceM
+            }
             let last = try Int64.fetchOne(db, sql: "SELECT occurred_at FROM workouts WHERE id = ?", arguments: [workoutID]) ?? 0
             let now = max(Date.watchNow(), Date(milliseconds: last / 1_000_000 + 1))
             try record([.upsert(.workout(workout))], at: now, in: db)
@@ -130,7 +157,11 @@ public final class PhoneStore: Sendable {
         try db.read { db in try PhoneWorkout.load(in: db) }
     }
 
-    public func startWorkout(name: String, templateID: String?) throws -> CurrentWorkout {
+    public func startWorkout(
+        name: String,
+        templateID: String?,
+        activity: ActivityKind = .strength
+    ) throws -> CurrentWorkout {
         try db.write { db in
             guard try PhoneWorkout.live(in: db) == nil else {
                 throw WatchStoreError.workoutInProgress
@@ -143,7 +174,8 @@ public final class PhoneStore: Sendable {
                 startedAt: now,
                 finishedAt: nil,
                 notes: "",
-                hkWorkoutUUID: nil
+                hkWorkoutUUID: nil,
+                activity: activity
             )
             let items = try templateID.flatMap { id in
                 try Replica.entity(Setlog_V1_Template.self, in: "templates", id: id, db: db)
