@@ -239,6 +239,17 @@ struct WatchStoreTests {
         #expect(last.payload == nil)
     }
 
+    @Test func setTakesGivenPosition() throws {
+        let store = try openWithTemplate()
+        let bench = try store.startWorkout(name: "Push", templateID: "push").exercises[0].id
+        let first = try store.completeSet(draft(bench, weightKg: 60), position: 1).sets[0]
+        _ = try store.completeSet(draft(bench, weightKg: 62.5), position: 2)
+        _ = try store.deleteSet(id: first.id)
+        let current = try store.completeSet(draft(bench, weightKg: 61), position: 1)
+        #expect(current.sets.map(\.position) == [1, 2])
+        #expect(current.sets.map(\.weightKg) == [61, 62.5])
+    }
+
     private func openWithPrevious() throws -> WatchStore {
         let store = try database.open()
         let previous = Setlog_V1_LastSets.with { lastSets in

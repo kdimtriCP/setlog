@@ -14,7 +14,7 @@ public struct SetRow: Sendable, Equatable, Identifiable {
     public let id: SetRowID
     public let number: Int?
     public let baseline: SetEntry
-    public let entry: SetEntry
+    public var entry: SetEntry
     public let done: WorkoutSet?
     public let previous: WorkoutSet?
 }
@@ -24,13 +24,40 @@ public struct SetTable: Sendable, Equatable, Identifiable {
     public let exercise: Exercise?
     public let rows: [SetRow]
 
-    public var id: String { workoutExercise.id }
+    public var id: String {
+        workoutExercise.id
+    }
 
-    public var kind: ExerciseKind { exercise?.kind ?? .weightReps }
+    public var kind: ExerciseKind {
+        exercise?.kind ?? .weightReps
+    }
 
-    public var done: Int { rows.count { $0.done != nil } }
+    public var done: Int {
+        rows.count { $0.done != nil }
+    }
 
-    var pending: SetRow? { rows.first { $0.done == nil } }
+    var pending: SetRow? {
+        rows.first { $0.done == nil }
+    }
+
+    public func entering(last: LastSets?) -> SetRow {
+        if let pending {
+            return pending
+        }
+        let position = (rows.last?.id.position ?? 0) + 1
+        var entry = rows.last?.entry ?? SetEntry(prefill: nil)
+        entry.type = .normal
+        entry.rpe = 0
+        let sets = last?.sets ?? []
+        return SetRow(
+            id: SetRowID(workoutExerciseID: id, position: position),
+            number: nil,
+            baseline: entry,
+            entry: entry,
+            done: nil,
+            previous: position <= sets.count ? sets[position - 1] : nil
+        )
+    }
 }
 
 public enum GuidedWorkout {

@@ -146,18 +146,18 @@ public final class WatchStore: Sendable {
         }
     }
 
-    public func completeSet(_ draft: SetDraft) throws -> CurrentWorkout {
+    public func completeSet(_ draft: SetDraft, position: Int? = nil) throws -> CurrentWorkout {
         try db.write { db in
             let current = try Self.requireCurrent(in: db)
             guard let exercise = current.exercises.first(where: { $0.id == draft.workoutExerciseID }) else {
                 throw WatchStoreError.unknownWorkoutExercise(draft.workoutExerciseID)
             }
             let now = Date.watchNow()
-            let position = try CurrentWorkoutTables.nextSetPosition(workoutExerciseID: exercise.id, in: db)
+            let next = try CurrentWorkoutTables.nextSetPosition(workoutExerciseID: exercise.id, in: db)
             let set = WorkoutSet(
                 id: Self.newID(),
                 workoutExerciseID: exercise.id,
-                position: position,
+                position: position ?? next,
                 type: draft.type,
                 weightKg: draft.weightKg,
                 reps: draft.reps,
