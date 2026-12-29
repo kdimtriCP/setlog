@@ -18,6 +18,7 @@ public struct SetEntry: Sendable, Equatable {
 
     public static let repsStep = 1
     public static let durationStepSec = 5
+    public static let crownDurationStepSec = 30
     public static let distanceStepM = 50.0
     public static let rpeValues: [Double] = [0] + stride(from: 6.0, through: 10.0, by: 0.5)
 
@@ -107,6 +108,17 @@ public struct SetEntry: Sendable, Equatable {
         case .distance: entry.distanceM = max(distanceM + Double(steps) * Self.distanceStepM, 0)
         }
         return entry
+    }
+
+    public func crown(_ field: SetField, weightStep: Double) -> (from: Double, through: Double, step: Double) {
+        let (value, limit, step): (Double, Double, Double) = switch field {
+        case .weight: (weightKg, 500, weightStep)
+        case .reps: (Double(reps), 100, Double(Self.repsStep))
+        case .duration: (Double(durationSec), 3600, Double(Self.crownDurationStepSec))
+        case .distance: (distanceM, 50000, Self.distanceStepM)
+        }
+        let from = value.truncatingRemainder(dividingBy: step)
+        return (from, from + ((max(limit, value) - from) / step).rounded(.down) * step, step)
     }
 
     public static func number(_ text: String) -> Double? {

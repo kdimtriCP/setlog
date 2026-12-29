@@ -72,6 +72,35 @@ struct SetEntryTests {
         #expect(SetEntry.rpeValues == [0, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10])
     }
 
+    @Test(arguments: [(32.0, 2.5, 2.0), (60, 2.5, 0), (33.3, 1.25, 0.8), (0, 2.5, 0)])
+    func crownGridKeepsPrefilledWeight(weightKg: Double, step: Double, from: Double) {
+        var entry = SetEntry(prefill: nil)
+        entry.weightKg = weightKg
+        let crown = entry.crown(.weight, weightStep: step)
+        #expect(abs(crown.from - from) < 1e-9)
+        let steps = (weightKg - crown.from) / crown.step
+        #expect(abs(steps - steps.rounded()) < 1e-9)
+        #expect(crown.through <= 500 && crown.through > 500 - step)
+    }
+
+    @Test func crownStepsPerField() {
+        var entry = SetEntry(prefill: nil)
+        entry.durationSec = 640
+        entry.distanceM = 2020
+        entry.reps = 8
+        #expect(entry.crown(.duration, weightStep: 2.5).step == 30)
+        #expect(entry.crown(.duration, weightStep: 2.5).from == 10)
+        #expect(entry.crown(.distance, weightStep: 2.5).from == 20)
+        #expect(entry.crown(.reps, weightStep: 2.5).from == 0)
+        #expect(entry.adding(1, to: .duration, weightStep: 2.5).durationSec == 645)
+    }
+
+    @Test func crownReachesValueAboveUsualLimit() {
+        var entry = SetEntry(prefill: nil)
+        entry.durationSec = 5400
+        #expect(entry.crown(.duration, weightStep: 2.5).through == 5400)
+    }
+
     @Test func textFieldsParseBothSeparators() throws {
         var entry = SetEntry(prefill: nil)
         entry = try #require(entry.setting(.weight, text: "42,5"))
