@@ -138,6 +138,85 @@ func (SetType) EnumDescriptor() ([]byte, []int) {
 	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{1}
 }
 
+type ActivityKind int32
+
+const (
+	ActivityKind_ACTIVITY_KIND_UNSPECIFIED ActivityKind = 0
+	ActivityKind_ACTIVITY_KIND_RUNNING     ActivityKind = 1
+	ActivityKind_ACTIVITY_KIND_WALKING     ActivityKind = 2
+	ActivityKind_ACTIVITY_KIND_HIKING      ActivityKind = 3
+	ActivityKind_ACTIVITY_KIND_CYCLING     ActivityKind = 4
+	ActivityKind_ACTIVITY_KIND_YOGA        ActivityKind = 5
+	ActivityKind_ACTIVITY_KIND_PILATES     ActivityKind = 6
+	ActivityKind_ACTIVITY_KIND_STRETCHING  ActivityKind = 7
+	ActivityKind_ACTIVITY_KIND_MEDITATION  ActivityKind = 8
+	ActivityKind_ACTIVITY_KIND_SWIMMING    ActivityKind = 9
+	ActivityKind_ACTIVITY_KIND_HIIT        ActivityKind = 10
+	ActivityKind_ACTIVITY_KIND_DANCE       ActivityKind = 11
+	ActivityKind_ACTIVITY_KIND_OTHER       ActivityKind = 12
+)
+
+// Enum value maps for ActivityKind.
+var (
+	ActivityKind_name = map[int32]string{
+		0:  "ACTIVITY_KIND_UNSPECIFIED",
+		1:  "ACTIVITY_KIND_RUNNING",
+		2:  "ACTIVITY_KIND_WALKING",
+		3:  "ACTIVITY_KIND_HIKING",
+		4:  "ACTIVITY_KIND_CYCLING",
+		5:  "ACTIVITY_KIND_YOGA",
+		6:  "ACTIVITY_KIND_PILATES",
+		7:  "ACTIVITY_KIND_STRETCHING",
+		8:  "ACTIVITY_KIND_MEDITATION",
+		9:  "ACTIVITY_KIND_SWIMMING",
+		10: "ACTIVITY_KIND_HIIT",
+		11: "ACTIVITY_KIND_DANCE",
+		12: "ACTIVITY_KIND_OTHER",
+	}
+	ActivityKind_value = map[string]int32{
+		"ACTIVITY_KIND_UNSPECIFIED": 0,
+		"ACTIVITY_KIND_RUNNING":     1,
+		"ACTIVITY_KIND_WALKING":     2,
+		"ACTIVITY_KIND_HIKING":      3,
+		"ACTIVITY_KIND_CYCLING":     4,
+		"ACTIVITY_KIND_YOGA":        5,
+		"ACTIVITY_KIND_PILATES":     6,
+		"ACTIVITY_KIND_STRETCHING":  7,
+		"ACTIVITY_KIND_MEDITATION":  8,
+		"ACTIVITY_KIND_SWIMMING":    9,
+		"ACTIVITY_KIND_HIIT":        10,
+		"ACTIVITY_KIND_DANCE":       11,
+		"ACTIVITY_KIND_OTHER":       12,
+	}
+)
+
+func (x ActivityKind) Enum() *ActivityKind {
+	p := new(ActivityKind)
+	*p = x
+	return p
+}
+
+func (x ActivityKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ActivityKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_setlog_v1_domain_proto_enumTypes[2].Descriptor()
+}
+
+func (ActivityKind) Type() protoreflect.EnumType {
+	return &file_setlog_v1_domain_proto_enumTypes[2]
+}
+
+func (x ActivityKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ActivityKind.Descriptor instead.
+func (ActivityKind) EnumDescriptor() ([]byte, []int) {
+	return file_setlog_v1_domain_proto_rawDescGZIP(), []int{2}
+}
+
 type Exercise struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -491,6 +570,9 @@ type Workout struct {
 	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
 	Notes         string                 `protobuf:"bytes,6,opt,name=notes,proto3" json:"notes,omitempty"`
 	HkWorkoutUuid string                 `protobuf:"bytes,7,opt,name=hk_workout_uuid,json=hkWorkoutUuid,proto3" json:"hk_workout_uuid,omitempty"`
+	Activity      ActivityKind           `protobuf:"varint,8,opt,name=activity,proto3,enum=setlog.v1.ActivityKind" json:"activity,omitempty"`
+	DistanceM     float64                `protobuf:"fixed64,9,opt,name=distance_m,json=distanceM,proto3" json:"distance_m,omitempty"`
+	Source        string                 `protobuf:"bytes,10,opt,name=source,proto3" json:"source,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -570,6 +652,27 @@ func (x *Workout) GetNotes() string {
 func (x *Workout) GetHkWorkoutUuid() string {
 	if x != nil {
 		return x.HkWorkoutUuid
+	}
+	return ""
+}
+
+func (x *Workout) GetActivity() ActivityKind {
+	if x != nil {
+		return x.Activity
+	}
+	return ActivityKind_ACTIVITY_KIND_UNSPECIFIED
+}
+
+func (x *Workout) GetDistanceM() float64 {
+	if x != nil {
+		return x.DistanceM
+	}
+	return 0
+}
+
+func (x *Workout) GetSource() string {
+	if x != nil {
+		return x.Source
 	}
 	return ""
 }
@@ -811,7 +914,7 @@ const file_setlog_v1_domain_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x03 \x01(\x05R\bposition\x12-\n" +
 	"\x05items\x18\x04 \x03(\v2\x17.setlog.v1.TemplateItemR\x05items\x12\x1a\n" +
-	"\barchived\x18\x05 \x01(\bR\barchived\"\x84\x02\n" +
+	"\barchived\x18\x05 \x01(\bR\barchived\"\xf0\x02\n" +
 	"\aWorkout\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
@@ -822,7 +925,12 @@ const file_setlog_v1_domain_proto_rawDesc = "" +
 	"\vfinished_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAt\x12\x14\n" +
 	"\x05notes\x18\x06 \x01(\tR\x05notes\x12&\n" +
-	"\x0fhk_workout_uuid\x18\a \x01(\tR\rhkWorkoutUuid\"\xba\x01\n" +
+	"\x0fhk_workout_uuid\x18\a \x01(\tR\rhkWorkoutUuid\x123\n" +
+	"\bactivity\x18\b \x01(\x0e2\x17.setlog.v1.ActivityKindR\bactivity\x12\x1d\n" +
+	"\n" +
+	"distance_m\x18\t \x01(\x01R\tdistanceM\x12\x16\n" +
+	"\x06source\x18\n" +
+	" \x01(\tR\x06source\"\xba\x01\n" +
 	"\x0fWorkoutExercise\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -858,7 +966,22 @@ const file_setlog_v1_domain_proto_rawDesc = "" +
 	"\x0fSET_TYPE_NORMAL\x10\x01\x12\x13\n" +
 	"\x0fSET_TYPE_WARMUP\x10\x02\x12\x11\n" +
 	"\rSET_TYPE_DROP\x10\x03\x12\x14\n" +
-	"\x10SET_TYPE_FAILURE\x10\x04B;Z9github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1b\x06proto3"
+	"\x10SET_TYPE_FAILURE\x10\x04*\xed\x02\n" +
+	"\fActivityKind\x12\x1d\n" +
+	"\x19ACTIVITY_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15ACTIVITY_KIND_RUNNING\x10\x01\x12\x19\n" +
+	"\x15ACTIVITY_KIND_WALKING\x10\x02\x12\x18\n" +
+	"\x14ACTIVITY_KIND_HIKING\x10\x03\x12\x19\n" +
+	"\x15ACTIVITY_KIND_CYCLING\x10\x04\x12\x16\n" +
+	"\x12ACTIVITY_KIND_YOGA\x10\x05\x12\x19\n" +
+	"\x15ACTIVITY_KIND_PILATES\x10\x06\x12\x1c\n" +
+	"\x18ACTIVITY_KIND_STRETCHING\x10\a\x12\x1c\n" +
+	"\x18ACTIVITY_KIND_MEDITATION\x10\b\x12\x1a\n" +
+	"\x16ACTIVITY_KIND_SWIMMING\x10\t\x12\x16\n" +
+	"\x12ACTIVITY_KIND_HIIT\x10\n" +
+	"\x12\x17\n" +
+	"\x13ACTIVITY_KIND_DANCE\x10\v\x12\x17\n" +
+	"\x13ACTIVITY_KIND_OTHER\x10\fB;Z9github.com/kdimtricp/setlog/server/api/setlog/v1;setlogv1b\x06proto3"
 
 var (
 	file_setlog_v1_domain_proto_rawDescOnce sync.Once
@@ -872,34 +995,36 @@ func file_setlog_v1_domain_proto_rawDescGZIP() []byte {
 	return file_setlog_v1_domain_proto_rawDescData
 }
 
-var file_setlog_v1_domain_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_setlog_v1_domain_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_setlog_v1_domain_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_setlog_v1_domain_proto_goTypes = []any{
 	(ExerciseKind)(0),             // 0: setlog.v1.ExerciseKind
 	(SetType)(0),                  // 1: setlog.v1.SetType
-	(*Exercise)(nil),              // 2: setlog.v1.Exercise
-	(*TemplateSet)(nil),           // 3: setlog.v1.TemplateSet
-	(*TemplateItem)(nil),          // 4: setlog.v1.TemplateItem
-	(*Template)(nil),              // 5: setlog.v1.Template
-	(*Workout)(nil),               // 6: setlog.v1.Workout
-	(*WorkoutExercise)(nil),       // 7: setlog.v1.WorkoutExercise
-	(*Set)(nil),                   // 8: setlog.v1.Set
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	(ActivityKind)(0),             // 2: setlog.v1.ActivityKind
+	(*Exercise)(nil),              // 3: setlog.v1.Exercise
+	(*TemplateSet)(nil),           // 4: setlog.v1.TemplateSet
+	(*TemplateItem)(nil),          // 5: setlog.v1.TemplateItem
+	(*Template)(nil),              // 6: setlog.v1.Template
+	(*Workout)(nil),               // 7: setlog.v1.Workout
+	(*WorkoutExercise)(nil),       // 8: setlog.v1.WorkoutExercise
+	(*Set)(nil),                   // 9: setlog.v1.Set
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 }
 var file_setlog_v1_domain_proto_depIdxs = []int32{
-	0, // 0: setlog.v1.Exercise.kind:type_name -> setlog.v1.ExerciseKind
-	1, // 1: setlog.v1.TemplateSet.type:type_name -> setlog.v1.SetType
-	3, // 2: setlog.v1.TemplateItem.sets:type_name -> setlog.v1.TemplateSet
-	4, // 3: setlog.v1.Template.items:type_name -> setlog.v1.TemplateItem
-	9, // 4: setlog.v1.Workout.started_at:type_name -> google.protobuf.Timestamp
-	9, // 5: setlog.v1.Workout.finished_at:type_name -> google.protobuf.Timestamp
-	1, // 6: setlog.v1.Set.type:type_name -> setlog.v1.SetType
-	9, // 7: setlog.v1.Set.completed_at:type_name -> google.protobuf.Timestamp
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	0,  // 0: setlog.v1.Exercise.kind:type_name -> setlog.v1.ExerciseKind
+	1,  // 1: setlog.v1.TemplateSet.type:type_name -> setlog.v1.SetType
+	4,  // 2: setlog.v1.TemplateItem.sets:type_name -> setlog.v1.TemplateSet
+	5,  // 3: setlog.v1.Template.items:type_name -> setlog.v1.TemplateItem
+	10, // 4: setlog.v1.Workout.started_at:type_name -> google.protobuf.Timestamp
+	10, // 5: setlog.v1.Workout.finished_at:type_name -> google.protobuf.Timestamp
+	2,  // 6: setlog.v1.Workout.activity:type_name -> setlog.v1.ActivityKind
+	1,  // 7: setlog.v1.Set.type:type_name -> setlog.v1.SetType
+	10, // 8: setlog.v1.Set.completed_at:type_name -> google.protobuf.Timestamp
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_setlog_v1_domain_proto_init() }
@@ -912,7 +1037,7 @@ func file_setlog_v1_domain_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_setlog_v1_domain_proto_rawDesc), len(file_setlog_v1_domain_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,

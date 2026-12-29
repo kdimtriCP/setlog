@@ -120,6 +120,84 @@ public nonisolated enum Setlog_V1_SetType: SwiftProtobuf.Enum, Swift.CaseIterabl
 
 }
 
+public nonisolated enum Setlog_V1_ActivityKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case running // = 1
+  case walking // = 2
+  case hiking // = 3
+  case cycling // = 4
+  case yoga // = 5
+  case pilates // = 6
+  case stretching // = 7
+  case meditation // = 8
+  case swimming // = 9
+  case hiit // = 10
+  case dance // = 11
+  case other // = 12
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .running
+    case 2: self = .walking
+    case 3: self = .hiking
+    case 4: self = .cycling
+    case 5: self = .yoga
+    case 6: self = .pilates
+    case 7: self = .stretching
+    case 8: self = .meditation
+    case 9: self = .swimming
+    case 10: self = .hiit
+    case 11: self = .dance
+    case 12: self = .other
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .running: return 1
+    case .walking: return 2
+    case .hiking: return 3
+    case .cycling: return 4
+    case .yoga: return 5
+    case .pilates: return 6
+    case .stretching: return 7
+    case .meditation: return 8
+    case .swimming: return 9
+    case .hiit: return 10
+    case .dance: return 11
+    case .other: return 12
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Setlog_V1_ActivityKind] = [
+    .unspecified,
+    .running,
+    .walking,
+    .hiking,
+    .cycling,
+    .yoga,
+    .pilates,
+    .stretching,
+    .meditation,
+    .swimming,
+    .hiit,
+    .dance,
+    .other,
+  ]
+
+}
+
 public nonisolated struct Setlog_V1_Exercise: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -243,6 +321,12 @@ public nonisolated struct Setlog_V1_Workout: Sendable {
 
   public var hkWorkoutUuid: String = String()
 
+  public var activity: Setlog_V1_ActivityKind = .unspecified
+
+  public var distanceM: Double = 0
+
+  public var source: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -322,6 +406,10 @@ nonisolated extension Setlog_V1_ExerciseKind: SwiftProtobuf._ProtoNameProviding 
 
 nonisolated extension Setlog_V1_SetType: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SET_TYPE_UNSPECIFIED\0\u{1}SET_TYPE_NORMAL\0\u{1}SET_TYPE_WARMUP\0\u{1}SET_TYPE_DROP\0\u{1}SET_TYPE_FAILURE\0")
+}
+
+nonisolated extension Setlog_V1_ActivityKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ACTIVITY_KIND_UNSPECIFIED\0\u{1}ACTIVITY_KIND_RUNNING\0\u{1}ACTIVITY_KIND_WALKING\0\u{1}ACTIVITY_KIND_HIKING\0\u{1}ACTIVITY_KIND_CYCLING\0\u{1}ACTIVITY_KIND_YOGA\0\u{1}ACTIVITY_KIND_PILATES\0\u{1}ACTIVITY_KIND_STRETCHING\0\u{1}ACTIVITY_KIND_MEDITATION\0\u{1}ACTIVITY_KIND_SWIMMING\0\u{1}ACTIVITY_KIND_HIIT\0\u{1}ACTIVITY_KIND_DANCE\0\u{1}ACTIVITY_KIND_OTHER\0")
 }
 
 nonisolated extension Setlog_V1_Exercise: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -551,7 +639,7 @@ nonisolated extension Setlog_V1_Template: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Setlog_V1_Workout: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Workout"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}template_id\0\u{3}started_at\0\u{3}finished_at\0\u{1}notes\0\u{3}hk_workout_uuid\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}template_id\0\u{3}started_at\0\u{3}finished_at\0\u{1}notes\0\u{3}hk_workout_uuid\0\u{1}activity\0\u{3}distance_m\0\u{1}source\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -566,6 +654,9 @@ nonisolated extension Setlog_V1_Workout: SwiftProtobuf.Message, SwiftProtobuf._M
       case 5: try { try decoder.decodeSingularMessageField(value: &self._finishedAt) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.notes) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.hkWorkoutUuid) }()
+      case 8: try { try decoder.decodeSingularEnumField(value: &self.activity) }()
+      case 9: try { try decoder.decodeSingularDoubleField(value: &self.distanceM) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.source) }()
       default: break
       }
     }
@@ -597,6 +688,15 @@ nonisolated extension Setlog_V1_Workout: SwiftProtobuf.Message, SwiftProtobuf._M
     if !self.hkWorkoutUuid.isEmpty {
       try visitor.visitSingularStringField(value: self.hkWorkoutUuid, fieldNumber: 7)
     }
+    if self.activity != .unspecified {
+      try visitor.visitSingularEnumField(value: self.activity, fieldNumber: 8)
+    }
+    if self.distanceM.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.distanceM, fieldNumber: 9)
+    }
+    if !self.source.isEmpty {
+      try visitor.visitSingularStringField(value: self.source, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -608,6 +708,9 @@ nonisolated extension Setlog_V1_Workout: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs._finishedAt != rhs._finishedAt {return false}
     if lhs.notes != rhs.notes {return false}
     if lhs.hkWorkoutUuid != rhs.hkWorkoutUuid {return false}
+    if lhs.activity != rhs.activity {return false}
+    if lhs.distanceM != rhs.distanceM {return false}
+    if lhs.source != rhs.source {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

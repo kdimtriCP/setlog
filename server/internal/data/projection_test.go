@@ -154,7 +154,7 @@ func TestUpsertWritesEveryField(t *testing.T) {
 		}),
 		upsert("w1", setlog.KindWorkout, at(1), setlog.Workout{
 			ID: "w-1", Name: "legs day", TemplateID: "tpl-1", StartedAt: started, FinishedAt: started.Add(time.Hour),
-			Notes: "heavy", HKWorkoutUUID: "hk-1",
+			Notes: "heavy", HKWorkoutUUID: "hk-1", Activity: setlog.ActivityKindYoga, DistanceM: 5012.5, Source: "Strava",
 		}),
 		upsert("we1", setlog.KindWorkoutExercise, at(1), setlog.WorkoutExercise{
 			ID: "we-1", WorkoutID: "w-1", ExerciseID: "ex-1", Position: 2, SupersetGroup: 1, Notes: "belt",
@@ -172,7 +172,7 @@ func TestUpsertWritesEveryField(t *testing.T) {
 		"template_items [tpl-1 0 ex-1 1 3 8 120 4 top set]",
 		"template_item_sets [tpl-1 0 0 2 42.5 10 40 1200.5]",
 		"template_item_sets [tpl-1 0 1 1 60 8 0 0]",
-		fmt.Sprintf("workouts [w-1 %d w1 0 legs day tpl-1 %d %d heavy hk-1]", x, started.UnixNano(), started.Add(time.Hour).UnixNano()),
+		fmt.Sprintf("workouts [w-1 %d w1 0 legs day tpl-1 %d %d heavy hk-1 5 5012.5 Strava]", x, started.UnixNano(), started.Add(time.Hour).UnixNano()),
 		fmt.Sprintf("workout_exercises [we-1 %d we1 0 w-1 ex-1 2 1 belt]", x),
 		fmt.Sprintf("sets [set-1 %d s1 0 we-1 3 2 102.5 5 40 1200.5 8.5 %d]", x, started.Add(time.Minute).UnixNano()),
 	}, dump(t, db))

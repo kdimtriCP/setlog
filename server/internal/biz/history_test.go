@@ -11,11 +11,12 @@ import (
 )
 
 type fakeHistoryStore struct {
-	size      int64
-	exercises []setlog.Exercise
-	logged    []setlog.LoggedSet
-	wes       map[string][]setlog.WorkoutExercise
-	seq       int64
+	size       int64
+	exercises  []setlog.Exercise
+	logged     []setlog.LoggedSet
+	activities []setlog.Workout
+	wes        map[string][]setlog.WorkoutExercise
+	seq        int64
 }
 
 func (f *fakeHistoryStore) LogSize(context.Context) (int64, error) {
@@ -28,6 +29,10 @@ func (f *fakeHistoryStore) Exercises(context.Context) ([]setlog.Exercise, error)
 
 func (f *fakeHistoryStore) CompletedSets(context.Context) ([]setlog.LoggedSet, error) {
 	return f.logged, nil
+}
+
+func (f *fakeHistoryStore) FinishedActivities(context.Context) ([]setlog.Workout, error) {
+	return f.activities, nil
 }
 
 func (f *fakeHistoryStore) WorkoutExercisesOf(_ context.Context, exerciseID string) ([]setlog.WorkoutExercise, error) {
@@ -117,4 +122,48 @@ func TestExportRowsWallClockAndDuration(t *testing.T) {
 		DistanceM:    5,
 		RPE:          7.5,
 	}}, rows)
+}
+
+func TestExportRowsPlacesActivitiesByStart(t *testing.T) {
+	finished := func(id string, started time.Time) setlog.Workout {
+		return setlog.Workout{ID: id, Name: "name of " + id, StartedAt: started, FinishedAt: started.Add(time.Hour)}
+	}
+	activity := func(id string, started time.Time) setlog.Workout {
+		w := finished(id, started)
+		w.Activity = setlog.ActivityKindRunning
+		return w
+	}
+	run := activity("run", day.Add(24*time.Hour))
+	run.FinishedAt = run.StartedAt.Add(30*time.Minute + 12*time.Second + 900*time.Millisecond)
+	run.DistanceM = 5012.5
+	first, second := finished("w-1", day), finished("w-2", day.Add(48*time.Hour))
+	store := &fakeHistoryStore{
+		logged: []setlog.LoggedSet{
+			logged(first, "we-1", "ex-1", "s-1"),
+			logged(first, "we-1", "ex-1", "s-2"),
+			logged(second, "we-2", "ex-1", "s-3"),
+		},
+		activities: []setlog.Workout{
+			activity("before", day.Add(-time.Hour)), activity("same", day), run, activity("after", day.Add(72*time.Hour)),
+		},
+	}
+
+	rows, err := NewHistoryReader(store).ExportRows(context.Background(), time.UTC)
+	require.NoError(t, err)
+	names := make([]string, 0, len(rows))
+	for _, r := range rows {
+		names = append(names, r.ExerciseName)
+	}
+	require.Equal(t, []string{
+		"name of before", "name of ex-1", "name of ex-1", "name of same", "name of run", "name of ex-1", "name of after",
+	}, names)
+	require.Equal(t, setlog.HistoryRow{
+		LocalStart:   run.StartedAt,
+		WorkoutName:  "name of run",
+		Duration:     30*time.Minute + 12*time.Second + 900*time.Millisecond,
+		ExerciseName: "name of run",
+		Type:         setlog.SetTypeNormal,
+		DurationSec:  1812,
+		DistanceM:    5012.5,
+	}, rows[4])
 }
