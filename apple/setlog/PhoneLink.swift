@@ -18,6 +18,8 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
     private let queue = DispatchQueue(label: "com.kdimtri.setlog.link")
     private var onEvents: @MainActor @Sendable () async -> Void = {}
     private var onState: @MainActor @Sendable (WatchState) -> Void = { _ in }
+    private var onCompletion: @MainActor @Sendable (LiveCompletion) -> (LiveWorkout?, String?) = { _ in (nil, nil) }
+    private var live: LiveWorkout?
 
     init(store: PhoneStore, directory: URL) {
         self.store = store
@@ -26,10 +28,12 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
 
     func activate(
         onEvents: @escaping @MainActor @Sendable () async -> Void,
-        onState: @escaping @MainActor @Sendable (WatchState) -> Void
+        onState: @escaping @MainActor @Sendable (WatchState) -> Void,
+        onCompletion: @escaping @MainActor @Sendable (LiveCompletion) -> (LiveWorkout?, String?)
     ) {
         self.onEvents = onEvents
         self.onState = onState
+        self.onCompletion = onCompletion
         guard WCSession.isSupported() else {
             return
         }
@@ -74,6 +78,7 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
     func session(_: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         Self.log.notice("activation \(state.rawValue), error \(String(describing: error), privacy: .public)")
         sendSnapshot(force: true)
+        queue.async { [self] in deliverLive() }
     }
 
     func sessionDidBecomeInactive(_: WCSession) {}
@@ -84,6 +89,7 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
 
     func sessionWatchStateDidChange(_: WCSession) {
         sendSnapshot(force: true)
+        queue.async { [self] in deliverLive() }
     }
 
     func session(_: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
@@ -122,24 +128,56 @@ final nonisolated class PhoneLink: NSObject, WCSessionDelegate, @unchecked Senda
         }
     }
 
-    func sendLive(_ workoutID: String?) {
-        queue.async {
-            guard WCSession.isSupported() else {
+    func session(
+        _: WCSession,
+        didReceiveMessage message: [String: Any],
+        replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        nonisolated(unsafe) let replyHandler = replyHandler
+        do {
+            guard let completion = try LiveCompletion(message: message) else {
+                replyHandler([:])
                 return
             }
-            let session = WCSession.default
-            guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-                  LiveContext.live(in: session.applicationContext) != workoutID
-            else {
-                return
+            DispatchQueue.main.sync {
+                BackgroundTime.run { [self] in
+                    let (live, error) = onCompletion(completion)
+                    var reply = (try? LiveContext.setting(live: live, in: [:])) ?? [:]
+                    reply["error"] = error
+                    replyHandler(reply)
+                    await snapshotQueued()
+                }
             }
-            do {
-                try session.updateApplicationContext(
-                    LiveContext.setting(live: workoutID, in: session.applicationContext)
-                )
-            } catch {
-                Self.log.error("live: \(String(describing: error), privacy: .public)")
-            }
+        } catch {
+            Self.log.error("complete: \(String(describing: error), privacy: .public)")
+            replyHandler(["error": String(describing: error)])
+        }
+    }
+
+    func sendLive(_ live: LiveWorkout?) {
+        queue.async { [self] in
+            self.live = live
+            deliverLive()
+        }
+    }
+
+    private func deliverLive() {
+        guard WCSession.isSupported() else {
+            return
+        }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else {
+            return
+        }
+        let context = session.applicationContext
+        let sent = try? LiveContext.workout(in: context)
+        guard sent != live || LiveContext.live(in: context) != live?.workout.id else {
+            return
+        }
+        do {
+            try session.updateApplicationContext(LiveContext.setting(live: live, in: context))
+        } catch {
+            Self.log.error("live: \(String(describing: error), privacy: .public)")
         }
     }
 
