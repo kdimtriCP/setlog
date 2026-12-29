@@ -1,6 +1,6 @@
 import Foundation
 
-public struct SetRowID: Sendable, Hashable {
+public struct SetRowID: Sendable, Hashable, Codable {
     public let workoutExerciseID: String
     public let position: Int
 

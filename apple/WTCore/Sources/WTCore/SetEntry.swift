@@ -8,7 +8,7 @@ public enum SetField: Sendable, CaseIterable {
     case distance
 }
 
-public struct SetEntry: Sendable, Equatable {
+public struct SetEntry: Sendable, Equatable, Codable {
     public var weightKg: Double
     public var reps: Int
     public var durationSec: Int

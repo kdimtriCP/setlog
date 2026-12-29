@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import WTProto
 
-public enum ExerciseKind: Int, Sendable, CaseIterable {
+public enum ExerciseKind: Int, Sendable, CaseIterable, Codable {
     case weightReps = 1
     case bodyweightReps = 2
     case weightedBodyweight = 3
