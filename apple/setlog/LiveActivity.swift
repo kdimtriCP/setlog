@@ -25,7 +25,12 @@ enum LiveActivity {
         }
         do {
             _ = try Activity.request(
-                attributes: WorkoutActivity(workoutID: workout.id, name: workout.name, startedAt: workout.startedAt),
+                attributes: WorkoutActivity(
+                    workoutID: workout.id,
+                    name: workout.name,
+                    symbol: workout.activity.symbol,
+                    startedAt: workout.startedAt
+                ),
                 content: content
             )
         } catch {

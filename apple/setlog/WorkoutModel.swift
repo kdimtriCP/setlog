@@ -12,6 +12,8 @@ final class WorkoutModel {
     private(set) var inHealth = false
     private(set) var heartRate: HeartRate?
     private(set) var energy: Int?
+    private(set) var distance: Double?
+    private(set) var activities: [ActivityKind] = []
     private(set) var tables: [SetTable] = []
     private(set) var next: SetRowID?
     var error: String?
@@ -27,9 +29,10 @@ final class WorkoutModel {
         self.store = store
         self.health = health
         self.link = link
-        health.onMetrics = { [weak self] heartRate, energy in
+        health.onMetrics = { [weak self] heartRate, energy, distance in
             self?.heartRate = heartRate
             self?.energy = energy
+            self?.distance = distance
             self?.showActivity()
         }
         reload()
@@ -40,7 +43,9 @@ final class WorkoutModel {
             inHealth: inHealth,
             heartRate: heartRate?.bpm,
             heartRateAt: heartRate?.at,
-            energy: energy
+            energy: energy,
+            mindful: current?.workout.activity == .meditation,
+            hasSession: current?.workout.activity.hasSession ?? true
         )
     }
 
@@ -70,14 +75,23 @@ final class WorkoutModel {
             templates = try store.templates().filter { !$0.archived }
             template = try current?.workout.templateID.flatMap { try store.template(id: $0) }
             lastSets = try store.lastFinishedSets()
+            activities = try ActivityKind.ordered(recent: store.recentActivities())
         }
         RestNotification.schedule(at: restEnd)
         reconcileHealth()
     }
 
     func start(template: Template?) {
+        start(name: template?.name ?? "Тренировка", template: template, activity: .strength)
+    }
+
+    func start(_ activity: ActivityKind) {
+        start(name: activity.label, template: nil, activity: activity)
+    }
+
+    private func start(name: String, template: Template?, activity: ActivityKind) {
         perform {
-            current = try store.startWorkout(name: template?.name ?? "Тренировка", templateID: template?.id)
+            current = try store.startWorkout(name: name, templateID: template?.id, activity: activity)
             self.template = template
             lastSets = try store.lastFinishedSets()
             drafts = SetDrafts()
@@ -86,8 +100,19 @@ final class WorkoutModel {
         inHealth = false
         heartRate = nil
         energy = nil
+        distance = nil
         health.requestAuthorization(then: RestNotification.requestAuthorization)
         reconcileHealth()
+    }
+
+    func updateNotes(_ notes: String) {
+        guard let workout = current?.workout else {
+            return
+        }
+        perform {
+            try store.updateWorkout(id: workout.id, name: workout.name, notes: notes)
+            current = try store.currentWorkout()
+        }
     }
 
     func addExercise(_ exercise: Exercise) {
@@ -220,13 +245,14 @@ final class WorkoutModel {
             current = nil
             template = nil
             templates = try store.templates().filter { !$0.archived }
+            activities = try ActivityKind.ordered(recent: store.recentActivities())
         }
         RestNotification.schedule(at: nil)
         showActivity()
         onFinished()
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
-            health.finish(finished) { [store, weak self] uuid in
-                try? store.linkHealthWorkout(workoutID: id, uuid: uuid)
+            health.finish(finished) { [store, weak self] uuid, distance in
+                try? store.linkHealthWorkout(workoutID: id, uuid: uuid, distanceM: distance)
                 self?.onFinished()
             }
         }

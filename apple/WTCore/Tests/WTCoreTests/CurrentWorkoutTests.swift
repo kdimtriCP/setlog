@@ -26,6 +26,18 @@ struct CurrentWorkoutTests {
             notes: "",
             hkWorkoutUUID: nil
         ),
+        Workout(
+            id: "w3",
+            name: "Бег",
+            templateID: nil,
+            startedAt: Date(milliseconds: 1_789_000_000_123),
+            finishedAt: Date(milliseconds: 1_789_002_500_000),
+            notes: "",
+            hkWorkoutUUID: "w3",
+            activity: .running,
+            distanceM: 6200,
+            source: "Apple Watch"
+        ),
     ]
 
     let exercise = WorkoutExercise(
@@ -53,6 +65,20 @@ struct CurrentWorkoutTests {
     @Test(arguments: workouts)
     func workoutRoundTripsThroughProto(workout: Workout) throws {
         #expect(try Workout(workout.proto) == workout)
+    }
+
+    @Test func unknownActivityBecomesOther() throws {
+        var proto = Self.workouts[2].proto
+        proto.activity = .UNRECOGNIZED(99)
+        #expect(try Workout(proto).activity == .other)
+    }
+
+    @Test func everyActivityHasProtoCase() throws {
+        for kind in ActivityKind.allCases {
+            if case .UNRECOGNIZED = try #require(Setlog_V1_ActivityKind(rawValue: kind.rawValue)) {
+                Issue.record("\(kind)")
+            }
+        }
     }
 
     @Test func workoutExerciseRoundTripsThroughProto() {

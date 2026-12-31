@@ -6,7 +6,7 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivity.self) { context in
             VStack(alignment: .leading) {
-                WorkoutTitle(name: context.attributes.name)
+                WorkoutTitle(name: context.attributes.name, symbol: context.attributes.symbol)
                 MetricsRow(state: context.state, startedAt: context.attributes.startedAt, isStale: context.isStale)
             }
             .padding()
@@ -14,19 +14,19 @@ struct WorkoutLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading) {
-                        WorkoutTitle(name: context.attributes.name)
+                        WorkoutTitle(name: context.attributes.name, symbol: context.attributes.symbol)
                         MetricsRow(state: context.state, startedAt: context.attributes.startedAt, isStale: context.isStale)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
-                WorkoutIcon()
+                WorkoutIcon(symbol: context.attributes.symbol)
             } compactTrailing: {
                 Elapsed(since: context.attributes.startedAt)
                     .monospacedDigit()
                     .frame(maxWidth: 56)
             } minimal: {
-                WorkoutIcon()
+                WorkoutIcon(symbol: context.attributes.symbol)
             }
         }
     }
@@ -34,10 +34,11 @@ struct WorkoutLiveActivity: Widget {
 
 struct WorkoutTitle: View {
     let name: String
+    let symbol: String
 
     var body: some View {
         HStack {
-            WorkoutIcon()
+            WorkoutIcon(symbol: symbol)
             Text("setlog · " + name)
                 .lineLimit(1)
         }
@@ -46,8 +47,10 @@ struct WorkoutTitle: View {
 }
 
 struct WorkoutIcon: View {
+    let symbol: String
+
     var body: some View {
-        Image(systemName: "figure.strengthtraining.traditional")
+        Image(systemName: symbol)
             .foregroundStyle(.orange)
     }
 }

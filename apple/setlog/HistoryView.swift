@@ -16,11 +16,16 @@ struct HistoryView: View {
                         NavigationLink {
                             WorkoutDetailView(id: workout.id)
                         } label: {
-                            VStack(alignment: .leading) {
-                                Text(workout.name)
-                                Text(time(workout))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                            HStack {
+                                Image(systemName: workout.activity.symbol)
+                                    .foregroundStyle(.tint)
+                                    .frame(width: 32)
+                                VStack(alignment: .leading) {
+                                    Text(workout.name)
+                                    Text(time(workout))
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
@@ -42,7 +47,8 @@ struct HistoryView: View {
             return "\(start), идет"
         }
         let minutes = Int(finishedAt.timeIntervalSince(workout.startedAt) / 60)
-        return "\(start), \(minutes) мин"
+        let distance = workout.distanceM > 0 ? ", \(DistanceText.format(workout.distanceM))" : ""
+        return "\(start), \(minutes) мин\(distance)"
     }
 }
 
@@ -53,6 +59,8 @@ struct WorkoutDetailView: View {
     @State private var editingSet: SetEdit?
     @State private var editingNotes: NotesEdit?
     @State private var confirmingDelete = false
+    @State private var editingDistance = false
+    @State private var distance = ""
 
     var body: some View {
         List {
@@ -61,16 +69,17 @@ struct WorkoutDetailView: View {
                     .foregroundStyle(.red)
             }
             if let detail = model.workout, detail.workout.id == id {
+                let strength = detail.workout.activity == .strength
                 header(detail.workout)
                 ForEach(detail.entries, id: \.workoutExercise.id) { entry in
                     exerciseSection(entry)
                 }
                 Section {
-                    Button("Удалить тренировку", role: .destructive) {
+                    Button(strength ? "Удалить тренировку" : "Удалить", role: .destructive) {
                         confirmingDelete = true
                     }
                     .confirmationDialog(
-                        "Удалить тренировку со всеми сетами?",
+                        strength ? "Удалить тренировку со всеми сетами?" : "Удалить запись?",
                         isPresented: $confirmingDelete,
                         titleVisibility: .visible
                     ) {
@@ -91,12 +100,37 @@ struct WorkoutDetailView: View {
         .sheet(item: $editingNotes) { edit in
             NotesForm(edit: edit)
         }
+        .alert("Дистанция, км", isPresented: $editingDistance) {
+            TextField("0", text: $distance)
+                .keyboardType(.decimalPad)
+            Button("Сохранить") {
+                if let meters = DistanceText.meters(distance) {
+                    model.updateDistance(id: id, distanceM: meters)
+                }
+            }
+            Button("Отмена", role: .cancel) {}
+        }
     }
 
     private func header(_ workout: Workout) -> some View {
         Section {
             LabeledContent("Начало", value: workout.startedAt.formatted(date: .abbreviated, time: .shortened))
             LabeledContent("Конец", value: workout.finishedAt?.formatted(date: .omitted, time: .shortened) ?? "идет")
+            if workout.activity.editsDistance, workout.source.isEmpty {
+                Button {
+                    distance = workout.distanceM > 0
+                        ? (workout.distanceM / 1000).formatted(.number.grouping(.never).precision(.fractionLength(0 ... 2))) : ""
+                    editingDistance = true
+                } label: {
+                    LabeledContent("Дистанция", value: workout.distanceM > 0 ? DistanceText.format(workout.distanceM) : "—")
+                }
+                .tint(.primary)
+            } else if workout.distanceM > 0 {
+                LabeledContent("Дистанция", value: DistanceText.format(workout.distanceM))
+            }
+            if !workout.source.isEmpty {
+                LabeledContent("Источник", value: workout.source)
+            }
             Button {
                 editingNotes = NotesEdit(id: workout.id, name: workout.name, notes: workout.notes) { name, notes in
                     model.updateWorkout(id: workout.id, name: name ?? workout.name, notes: notes)

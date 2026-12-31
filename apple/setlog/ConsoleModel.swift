@@ -84,6 +84,10 @@ final class ConsoleModel {
         edit { try store.updateWorkout(id: id, name: name, notes: notes) }
     }
 
+    func updateDistance(id: String, distanceM: Double) {
+        edit { try store.updateDistance(workoutID: id, distanceM: distanceM) }
+    }
+
     func updateWorkoutExercise(id: String, notes: String) {
         edit { try store.updateWorkoutExercise(id: id, notes: notes) }
     }

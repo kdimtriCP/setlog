@@ -17,7 +17,7 @@ struct setlogApp: App {
 
     init() {
         if let models = try? opened.get() {
-            BackgroundRefresh.register(models.refresh)
+            BackgroundRefresh.register(models.background)
         }
         UNUserNotificationCenter.current().delegate = RestNotification.presenter
         BugReport.start()
@@ -58,6 +58,7 @@ struct setlogApp: App {
         .onChange(of: scenePhase) {
             if scenePhase == .active, let models = try? opened.get() {
                 BackgroundTime.run(models.refresh)
+                models.health.requestAuthorization { BackgroundTime.run(models.importHealth) }
             }
         }
     }
@@ -69,6 +70,8 @@ private struct Models {
     let console: ConsoleModel
     let watch: WatchModel
     let workout: WorkoutModel
+    let health: HealthWorkout
+    let healthImport: HealthImport
 
     static func open() throws -> Models {
         let directory = try FileManager.default.url(
@@ -84,7 +87,9 @@ private struct Models {
             sync: SyncModel(store: store, link: link),
             console: ConsoleModel(store: store, link: link, health: health),
             watch: WatchModel(link: link),
-            workout: WorkoutModel(store: store, health: health, link: link)
+            workout: WorkoutModel(store: store, health: health, link: link),
+            health: health,
+            healthImport: HealthImport(store: store)
         )
         models.workout.onFinished = {
             BackgroundTime.run { await models.sync.sync() }
@@ -107,5 +112,16 @@ private struct Models {
         await sync.sync()
         console.reload()
         workout.reload()
+    }
+
+    func importHealth() async {
+        if await healthImport.run() > 0 {
+            await refresh()
+        }
+    }
+
+    func background() async {
+        await refresh()
+        await importHealth()
     }
 }

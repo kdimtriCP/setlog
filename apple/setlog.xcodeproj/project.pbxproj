@@ -533,8 +533,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "setlog-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс, записанный во время тренировки.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает силовые тренировки и пульс в Здоровье.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс и дистанцию во время записи и забирает тренировки других приложений в историю.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает тренировки, пульс, дистанцию и минуты осознанности в Здоровье.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -573,8 +573,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "setlog-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = setlog;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс, записанный во время тренировки.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает силовые тренировки и пульс в Здоровье.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "setlog читает пульс и дистанцию во время записи и забирает тренировки других приложений в историю.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "setlog записывает тренировки, пульс, дистанцию и минуты осознанности в Здоровье.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
