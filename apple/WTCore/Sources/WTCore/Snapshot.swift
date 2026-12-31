@@ -82,7 +82,7 @@ enum Snapshot {
                 template.items.removeAll { !ids.contains($0.exerciseID) }
                 return template
             }
-            snapshot.lastSets = try Replica.lastSets(in: db).filter { ids.contains($0.exerciseID) }
+            snapshot.lastSets = try Replica.lastSets(finishedOnly: true, in: db).filter { ids.contains($0.exerciseID) }
         }
     }
 

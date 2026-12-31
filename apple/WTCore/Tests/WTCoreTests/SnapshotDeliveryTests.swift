@@ -110,6 +110,19 @@ struct SnapshotDeliveryTests {
         #expect(PropertyListSerialization.propertyList(file.metadata, isValidFor: .binary))
     }
 
+    @Test func liveWorkoutStaysOutOfSnapshotLastSets() throws {
+        let phone = try phoneDatabase.openPhone()
+        try phone.saveExercise(Exercise(Fixtures.exercise("bench")))
+        _ = try phone.startWorkout(name: "A", templateID: nil)
+        let bench = try phone.addExercise(exerciseID: "bench").exercises[0].id
+        _ = try phone.completeSet(SetDraft(
+            workoutExerciseID: bench, type: .normal, weightKg: 60, reps: 5, durationSec: 0, distanceM: 0, rpe: 0
+        ))
+        #expect(try phone.forcedSnapshot().lastSets.isEmpty)
+        try phone.finishWorkout()
+        #expect(try phone.forcedSnapshot().lastSets.map { $0.sets.map(\.weightKg) } == [[60]])
+    }
+
     @Test func archivedExerciseLeavesTemplate() throws {
         let phone = try phoneDatabase.openPhone()
         for id in ["a", "b", "c"] {

@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import WTProto
 
-public enum SetType: Int, Sendable, CaseIterable {
+public enum SetType: Int, Sendable, CaseIterable, Codable {
     case normal = 1
     case warmup = 2
     case drop = 3
@@ -104,8 +104,8 @@ public struct CurrentWorkout: Sendable, Equatable {
     public let sets: [WorkoutSet]
 }
 
-extension Workout {
-    public init(_ proto: Setlog_V1_Workout) throws {
+public extension Workout {
+    init(_ proto: Setlog_V1_Workout) throws {
         guard proto.hasStartedAt else {
             throw WatchStoreError.malformedProto("workout \(proto.id): no started_at")
         }
@@ -123,7 +123,7 @@ extension Workout {
         )
     }
 
-    public var proto: Setlog_V1_Workout {
+    var proto: Setlog_V1_Workout {
         var proto = Setlog_V1_Workout()
         proto.id = id
         proto.name = name
@@ -141,8 +141,8 @@ extension Workout {
     }
 }
 
-extension WorkoutExercise {
-    public init(_ proto: Setlog_V1_WorkoutExercise) {
+public extension WorkoutExercise {
+    init(_ proto: Setlog_V1_WorkoutExercise) {
         self.init(
             id: proto.id,
             workoutID: proto.workoutID,
@@ -153,7 +153,7 @@ extension WorkoutExercise {
         )
     }
 
-    public var proto: Setlog_V1_WorkoutExercise {
+    var proto: Setlog_V1_WorkoutExercise {
         var proto = Setlog_V1_WorkoutExercise()
         proto.id = id
         proto.workoutID = workoutID
@@ -165,8 +165,8 @@ extension WorkoutExercise {
     }
 }
 
-extension WorkoutSet {
-    public init(_ proto: Setlog_V1_Set) throws {
+public extension WorkoutSet {
+    init(_ proto: Setlog_V1_Set) throws {
         guard let type = SetType(rawValue: proto.type.rawValue) else {
             throw WatchStoreError.malformedProto("set \(proto.id): type \(proto.type.rawValue)")
         }
@@ -184,7 +184,7 @@ extension WorkoutSet {
         )
     }
 
-    public var proto: Setlog_V1_Set {
+    var proto: Setlog_V1_Set {
         var proto = Setlog_V1_Set()
         proto.id = id
         proto.workoutExerciseID = workoutExerciseID

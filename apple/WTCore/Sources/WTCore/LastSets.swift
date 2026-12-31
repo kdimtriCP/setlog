@@ -8,8 +8,8 @@ public struct LastSets: Sendable, Equatable {
     public let sets: [WorkoutSet]
 }
 
-extension LastSets {
-    public init(_ proto: Setlog_V1_LastSets) throws {
+public extension LastSets {
+    init(_ proto: Setlog_V1_LastSets) throws {
         guard proto.hasWorkoutDate else {
             throw WatchStoreError.malformedProto("last_sets \(proto.exerciseID): no workout_date")
         }
@@ -20,7 +20,7 @@ extension LastSets {
         )
     }
 
-    public var proto: Setlog_V1_LastSets {
+    var proto: Setlog_V1_LastSets {
         var proto = Setlog_V1_LastSets()
         proto.exerciseID = exerciseID
         proto.workoutDate = workoutDate.timestamp
@@ -55,33 +55,19 @@ enum LastSetsTable {
         }
     }
 
-    static func record(_ set: WorkoutSet, exerciseID: String, workoutStartedAt: Date, in db: Database) throws {
-        var sets = [set]
-        if let existing = try get(exerciseID: exerciseID, in: db),
-           existing.workoutDate.milliseconds == workoutStartedAt.milliseconds
-        {
-            sets = existing.sets + [set]
-        }
-        try put(LastSets(exerciseID: exerciseID, workoutDate: workoutStartedAt, sets: sets), in: db)
+    static func all(in db: Database) throws -> [String: LastSets] {
+        let all = try Data.fetchAll(db, sql: "SELECT bytes FROM snapshot_last_sets")
+            .map { try LastSets(Setlog_V1_LastSets(serializedBytes: $0)) }
+        return Dictionary(uniqueKeysWithValues: all.map { ($0.exerciseID, $0) })
     }
 
-    static func rebuild(exerciseID: String, workoutStartedAt: Date, in db: Database) throws {
-        if let existing = try get(exerciseID: exerciseID, in: db),
-           existing.workoutDate.milliseconds != workoutStartedAt.milliseconds
-        {
-            return
+    static func finish(_ current: CurrentWorkout, in db: Database) throws {
+        for exerciseID in Set(current.exercises.map(\.exerciseID)) {
+            let rows = Set(current.exercises.filter { $0.exerciseID == exerciseID }.map(\.id))
+            let sets = current.sets.filter { rows.contains($0.workoutExerciseID) && $0.completedAt != nil }
+            if !sets.isEmpty {
+                try put(LastSets(exerciseID: exerciseID, workoutDate: current.workout.startedAt, sets: sets), in: db)
+            }
         }
-        let sets = try CurrentWorkoutTables.load(in: db)?.sets ?? []
-        let exerciseRows = try String.fetchAll(
-            db,
-            sql: "SELECT id FROM current_workout_exercises WHERE exercise_id = ?",
-            arguments: [exerciseID]
-        )
-        let remaining = sets.filter { exerciseRows.contains($0.workoutExerciseID) }
-        guard !remaining.isEmpty else {
-            try db.execute(sql: "DELETE FROM snapshot_last_sets WHERE exercise_id = ?", arguments: [exerciseID])
-            return
-        }
-        try put(LastSets(exerciseID: exerciseID, workoutDate: workoutStartedAt, sets: remaining), in: db)
     }
 }

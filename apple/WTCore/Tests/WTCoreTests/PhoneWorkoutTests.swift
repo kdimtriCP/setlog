@@ -117,20 +117,6 @@ struct PhoneWorkoutTests {
         #expect(current.sets.count == 2)
     }
 
-    @Test func previousComesFromReplicaLastSets() throws {
-        let store = try seeded()
-        let started = try store.startWorkout(name: "t", templateID: "t")
-        let bench = started.exercises[0].id
-        func previous(_ current: CurrentWorkout) throws -> WorkoutSet? {
-            try SetEntry.previous(for: bench, in: current, lastSets: store.lastSets(exerciseID: "bench"))
-        }
-        #expect(try previous(started)?.id == "old-s1")
-        let first = try store.completeSet(draft(bench, weightKg: 50))
-        #expect(try previous(first)?.weightKg == 50)
-        let second = try store.completeSet(draft(bench, weightKg: 52.5))
-        #expect(try previous(second)?.weightKg == 52.5)
-    }
-
     @Test func lastFinishedSetsIgnoreLiveWorkout() throws {
         let store = try seeded()
         let bench = try store.startWorkout(name: "t", templateID: "t").exercises[0].id

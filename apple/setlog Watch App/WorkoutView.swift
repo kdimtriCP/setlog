@@ -7,17 +7,17 @@ struct WorkoutView: View {
 
     var body: some View {
         List {
-            ForEach(model.progress, id: \.workoutExercise.id) { progress in
+            ForEach(model.tables) { table in
                 NavigationLink {
-                    SetEntryView(mode: .new(workoutExerciseID: progress.workoutExercise.id))
+                    SetEntryView(mode: .new(workoutExerciseID: table.id))
                 } label: {
                     HStack {
-                        Text(progress.exercise?.name ?? "Упражнение?")
+                        Text(table.exercise?.name ?? "Упражнение?")
                             .lineLimit(2)
                         Spacer()
-                        Text(progress.target.map { "\(progress.done)/\($0)" } ?? "\(progress.done)")
+                        Text("\(table.done)/\(table.rows.count)")
                             .monospacedDigit()
-                            .foregroundStyle(progress.target.map { progress.done >= $0 } == true ? .green : .secondary)
+                            .foregroundStyle(table.done == table.rows.count ? .green : .secondary)
                     }
                 }
             }

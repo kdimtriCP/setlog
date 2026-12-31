@@ -47,6 +47,10 @@ public final class WatchStore: Sendable {
         try db.read { db in try LastSetsTable.get(exerciseID: exerciseID, in: db) }
     }
 
+    public func lastSets() throws -> [String: LastSets] {
+        try db.read { db in try LastSetsTable.all(in: db) }
+    }
+
     public func currentWorkout() throws -> CurrentWorkout? {
         try db.read { db in try CurrentWorkoutTables.load(in: db) }
     }
@@ -142,18 +146,18 @@ public final class WatchStore: Sendable {
         }
     }
 
-    public func completeSet(_ draft: SetDraft) throws -> CurrentWorkout {
+    public func completeSet(_ draft: SetDraft, position: Int? = nil) throws -> CurrentWorkout {
         try db.write { db in
             let current = try Self.requireCurrent(in: db)
             guard let exercise = current.exercises.first(where: { $0.id == draft.workoutExerciseID }) else {
                 throw WatchStoreError.unknownWorkoutExercise(draft.workoutExerciseID)
             }
             let now = Date.watchNow()
-            let position = try CurrentWorkoutTables.nextSetPosition(workoutExerciseID: exercise.id, in: db)
+            let next = try CurrentWorkoutTables.nextSetPosition(workoutExerciseID: exercise.id, in: db)
             let set = WorkoutSet(
                 id: Self.newID(),
                 workoutExerciseID: exercise.id,
-                position: position,
+                position: position ?? next,
                 type: draft.type,
                 weightKg: draft.weightKg,
                 reps: draft.reps,
@@ -164,12 +168,6 @@ public final class WatchStore: Sendable {
             )
             try CurrentWorkoutTables.insert(set, in: db)
             try EventAssembly.record([.upsert(.set(set.proto))], deviceID: deviceID, at: now, in: db)
-            try LastSetsTable.record(
-                set,
-                exerciseID: exercise.exerciseID,
-                workoutStartedAt: current.workout.startedAt,
-                in: db
-            )
             return try Self.requireCurrent(in: db)
         }
     }
@@ -177,7 +175,7 @@ public final class WatchStore: Sendable {
     public func updateSet(id: String, _ draft: SetDraft) throws -> CurrentWorkout {
         try db.write { db in
             let current = try Self.requireCurrent(in: db)
-            let (old, exerciseID) = try Self.requireSet(id: id, in: current)
+            let old = try Self.requireSet(id: id, in: current)
             let set = WorkoutSet(
                 id: old.id,
                 workoutExerciseID: old.workoutExerciseID,
@@ -192,7 +190,6 @@ public final class WatchStore: Sendable {
             )
             try CurrentWorkoutTables.update(set, in: db)
             try EventAssembly.record([.upsert(.set(set.proto))], deviceID: deviceID, at: .watchNow(), in: db)
-            try LastSetsTable.rebuild(exerciseID: exerciseID, workoutStartedAt: current.workout.startedAt, in: db)
             return try Self.requireCurrent(in: db)
         }
     }
@@ -200,17 +197,17 @@ public final class WatchStore: Sendable {
     public func deleteSet(id: String) throws -> CurrentWorkout {
         try db.write { db in
             let current = try Self.requireCurrent(in: db)
-            let (_, exerciseID) = try Self.requireSet(id: id, in: current)
+            _ = try Self.requireSet(id: id, in: current)
             try CurrentWorkoutTables.delete(setID: id, in: db)
             try EventAssembly.record([.delete(.set, entityID: id)], deviceID: deviceID, at: .watchNow(), in: db)
-            try LastSetsTable.rebuild(exerciseID: exerciseID, workoutStartedAt: current.workout.startedAt, in: db)
             return try Self.requireCurrent(in: db)
         }
     }
 
     public func finishWorkout(notes: String) throws {
         try db.write { db in
-            let workout = try Self.requireCurrent(in: db).workout
+            let current = try Self.requireCurrent(in: db)
+            let workout = current.workout
             let now = Date.watchNow()
             let finished = Workout(
                 id: workout.id,
@@ -222,6 +219,7 @@ public final class WatchStore: Sendable {
                 hkWorkoutUUID: workout.hkWorkoutUUID
             )
             try EventAssembly.record([.upsert(.workout(finished.proto))], deviceID: deviceID, at: now, in: db)
+            try LastSetsTable.finish(current, in: db)
             try CurrentWorkoutTables.clear(in: db)
         }
     }
@@ -265,13 +263,11 @@ public final class WatchStore: Sendable {
         return current
     }
 
-    private static func requireSet(id: String, in current: CurrentWorkout) throws -> (WorkoutSet, String) {
-        guard let set = current.sets.first(where: { $0.id == id }),
-              let exercise = current.exercises.first(where: { $0.id == set.workoutExerciseID })
-        else {
+    private static func requireSet(id: String, in current: CurrentWorkout) throws -> WorkoutSet {
+        guard let set = current.sets.first(where: { $0.id == id }) else {
             throw WatchStoreError.unknownSet(id)
         }
-        return (set, exercise.exerciseID)
+        return set
     }
 
     private static func newID() -> String {

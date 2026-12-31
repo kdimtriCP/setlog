@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WTCore
 
 @main
 struct setlog_Watch_AppApp: App {
@@ -32,14 +33,37 @@ struct setlog_Watch_AppApp: App {
 
 struct RootView: View {
     @Environment(WorkoutModel.self) private var model
+    @State private var path: [LiveRoute] = []
 
     var body: some View {
-        @Bindable var model = model
-        NavigationStack {
+        Group {
             if model.current == nil {
-                StartView()
+                NavigationStack(path: $path) {
+                    StartView(path: $path)
+                        .navigationDestination(for: LiveRoute.self) { route in
+                            switch route {
+                            case .workout: LiveWorkoutView()
+                            case .set: LiveSetView()
+                            }
+                        }
+                }
             } else {
-                WorkoutView()
+                NavigationStack {
+                    WorkoutView()
+                }
+            }
+        }
+        .onChange(of: model.live?.workout.id, initial: true) {
+            path = model.current == nil ? LiveRoute.path(to: model.live) : []
+        }
+        .onChange(of: model.live?.current == nil) { _, finished in
+            guard model.current == nil, model.live != nil else {
+                return
+            }
+            if finished, path.last == .set {
+                path.removeLast()
+            } else if !finished, path == [.workout] {
+                path.append(.set)
             }
         }
         .alert(
