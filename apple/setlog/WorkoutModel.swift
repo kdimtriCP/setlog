@@ -51,6 +51,10 @@ final class WorkoutModel {
         return RestTimer.end(current, exercises: exercises, template: template, adjustment: adjustment)
     }
 
+    var live: LiveWorkout? {
+        current.map { LiveWorkout($0.workout, tables: tables, next: next, restEnd: restEnd) }
+    }
+
     var pendingCount: Int {
         tables.reduce(0) { $0 + $1.rows.count - $1.done }
     }
@@ -123,6 +127,14 @@ final class WorkoutModel {
         RestNotification.schedule(at: restEnd)
     }
 
+    func complete(_ completion: LiveCompletion) -> String? {
+        guard let (row, table) = completion.target(in: tables, of: current?.workout.id) else {
+            return nil
+        }
+        complete(row, in: table)
+        return error
+    }
+
     func uncomplete(_ row: SetRow) {
         guard let done = row.done else {
             return
@@ -188,6 +200,7 @@ final class WorkoutModel {
         change(&next)
         adjustment = next
         RestNotification.schedule(at: restEnd)
+        link.sendLive(live)
     }
 
     var templateChanges: [TemplateChange] {
@@ -210,7 +223,6 @@ final class WorkoutModel {
         }
         RestNotification.schedule(at: nil)
         showActivity()
-        link.sendLive(current?.workout.id)
         onFinished()
         if let id, let finished = try? store.workoutDetail(id: id)?.workout, finished.finishedAt != nil {
             health.finish(finished) { [store, weak self] uuid in
@@ -232,7 +244,6 @@ final class WorkoutModel {
 
     private func reconcileHealth() {
         showActivity()
-        link.sendLive(current?.workout.id)
         health.reconcile(current?.workout) { [weak self] recording in
             self?.inHealth = recording
             self?.showActivity()
@@ -259,5 +270,6 @@ final class WorkoutModel {
             GuidedWorkout.tables($0, exercises: exercises, template: template, lastSets: lastSets, drafts: drafts)
         } ?? []
         next = GuidedWorkout.next(tables)
+        link.sendLive(live)
     }
 }

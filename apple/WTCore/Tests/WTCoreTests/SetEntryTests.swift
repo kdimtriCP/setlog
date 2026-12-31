@@ -3,8 +3,6 @@ import Testing
 @testable import WTCore
 
 struct SetEntryTests {
-    let database = TemporaryDatabase()
-
     static let expectedFields: [ExerciseKind: [SetField]] = [
         .weightReps: [.weight, .reps],
         .bodyweightReps: [.reps],
@@ -28,22 +26,6 @@ struct SetEntryTests {
             distanceM: 500,
             rpe: 9,
             completedAt: started
-        )
-    }
-
-    static func current(sets: [WorkoutSet]) -> CurrentWorkout {
-        CurrentWorkout(
-            workout: Workout(
-                id: "w",
-                name: "W",
-                templateID: nil,
-                startedAt: started,
-                finishedAt: nil,
-                notes: "",
-                hkWorkoutUUID: nil
-            ),
-            exercises: [WorkoutExercise(id: "we", workoutID: "w", exerciseID: "bench", position: 1, supersetGroup: 0, notes: "")],
-            sets: sets
         )
     }
 
@@ -90,40 +72,33 @@ struct SetEntryTests {
         #expect(SetEntry.rpeValues == [0, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10])
     }
 
-    @Test func previousIsTodaysLastSetWhenLastSetsBelongToThisWorkout() {
-        let today = [Self.set("s1", exercise: "we", position: 1, weightKg: 60), Self.set("s2", exercise: "we", position: 2, weightKg: 62.5)]
-        let lastSets = LastSets(exerciseID: "bench", workoutDate: Self.started, sets: today)
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: today), lastSets: lastSets)?.id == "s2")
+    @Test(arguments: [(32.0, 2.5, 2.0), (60, 2.5, 0), (33.3, 1.25, 0.8), (0, 2.5, 0)])
+    func crownGridKeepsPrefilledWeight(weightKg: Double, step: Double, from: Double) {
+        var entry = SetEntry(prefill: nil)
+        entry.weightKg = weightKg
+        let crown = entry.crown(.weight, weightStep: step)
+        #expect(abs(crown.from - from) < 1e-9)
+        let steps = (weightKg - crown.from) / crown.step
+        #expect(abs(steps - steps.rounded()) < 1e-9)
+        #expect(crown.through <= 500 && crown.through > 500 - step)
     }
 
-    @Test func previousIsSamePositionOfPreviousWorkout() {
-        let old = (1 ... 3).map { Self.set("old\($0)", exercise: "x", position: $0, weightKg: Double(50 + $0)) }
-        let lastSets = LastSets(exerciseID: "bench", workoutDate: Date(milliseconds: 1_788_000_000_000), sets: old)
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: []), lastSets: lastSets)?.id == "old1")
-        let one = [Self.set("s1", exercise: "we", position: 1, weightKg: 60)]
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: lastSets)?.id == "old2")
-        let short = LastSets(exerciseID: "bench", workoutDate: lastSets.workoutDate, sets: Array(old.prefix(1)))
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: short)?.id == "old1")
-        #expect(SetEntry.previous(for: "we", in: Self.current(sets: one), lastSets: nil) == nil)
+    @Test func crownStepsPerField() {
+        var entry = SetEntry(prefill: nil)
+        entry.durationSec = 640
+        entry.distanceM = 2020
+        entry.reps = 8
+        #expect(entry.crown(.duration, weightStep: 2.5).step == 30)
+        #expect(entry.crown(.duration, weightStep: 2.5).from == 10)
+        #expect(entry.crown(.distance, weightStep: 2.5).from == 20)
+        #expect(entry.crown(.reps, weightStep: 2.5).from == 0)
+        #expect(entry.adding(1, to: .duration, weightStep: 2.5).durationSec == 645)
     }
 
-    @Test func secondSetShowsFirstAsPrevious() throws {
-        let store = try database.open()
-        _ = try store.startWorkout(name: "A", templateID: nil)
-        let added = try store.addNewExercise(name: "Bench", kind: .weightReps)
-        let workoutExercise = try #require(added.exercises.first)
-        let entry = SetEntry(prefill: nil)
-        var first = entry
-        first.weightKg = 60
-        first.reps = 5
-        let current = try store.completeSet(first.draft(workoutExerciseID: workoutExercise.id, kind: .weightReps))
-        let previous = try SetEntry.previous(
-            for: workoutExercise.id,
-            in: current,
-            lastSets: store.lastSets(exerciseID: workoutExercise.exerciseID)
-        )
-        #expect(previous == current.sets.first)
-        #expect(SetEntry(prefill: previous).weightKg == 60)
+    @Test func crownReachesValueAboveUsualLimit() {
+        var entry = SetEntry(prefill: nil)
+        entry.durationSec = 5400
+        #expect(entry.crown(.duration, weightStep: 2.5).through == 5400)
     }
 
     @Test func textFieldsParseBothSeparators() throws {

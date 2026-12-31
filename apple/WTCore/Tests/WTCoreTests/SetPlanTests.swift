@@ -7,7 +7,15 @@ struct SetPlanTests {
         TemplateItem(exerciseID: "x", position: 1, sets: sets, restSec: 0, supersetGroup: 0, notes: "")
     }
 
-    @Test func templateWinsAndEmptyFieldsComeFromSameNumberedSet() throws {
+    @Test func countPrefersTemplateThenLast() {
+        let last = GuidedWorkoutTests.last("x", [40, 45])
+        #expect(SetPlan.count(item: item([TemplateSet(), TemplateSet(), TemplateSet()]), last: last) == 3)
+        #expect(SetPlan.count(item: item([]), last: last) == 2)
+        #expect(SetPlan.count(item: nil, last: last) == 2)
+        #expect(SetPlan.count(item: item([]), last: nil) == nil)
+    }
+
+    @Test func templateWinsAndEmptyFieldsComeFromSameNumberedSet() {
         let last = LastSets(exerciseID: "x", workoutDate: .now, sets: [
             .done(1, type: .warmup, weightKg: 40, reps: 12), .done(2, weightKg: 62.5, reps: 6),
         ])

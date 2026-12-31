@@ -94,7 +94,11 @@ private struct Models {
                 models.console.reload()
                 await models.refresh()
             },
-            onState: { models.watch.update($0) }
+            onState: { models.watch.update($0) },
+            onCompletion: { completion in
+                let error = models.workout.complete(completion)
+                return (models.workout.live, error)
+            }
         )
         return models
     }

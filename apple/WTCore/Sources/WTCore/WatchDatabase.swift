@@ -85,6 +85,11 @@ enum WatchDatabase {
                 t.column("sent_at", .integer)
             }
         }
+        migrator.registerMigration("v2") { db in
+            try db.alter(table: "snapshot_template_items") { t in
+                t.add(column: "sets", .blob)
+            }
+        }
         return migrator
     }
 }

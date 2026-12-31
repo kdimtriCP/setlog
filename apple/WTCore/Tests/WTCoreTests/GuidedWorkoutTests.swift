@@ -227,6 +227,27 @@ struct GuidedWorkoutTests {
         #expect(bench.tables[0].rows.map(\.number) == [1, 2])
     }
 
+    @Test func enteringIsPendingRowThenExtra() {
+        var bench = Bench([("a", 2)])
+        bench.last = ["a": Self.last("a", [40, 45, 50])]
+        #expect(bench.tables[0].entering(last: bench.last["a"]).id.position == 1)
+        bench.tick(1, 1)
+        bench.edit(1, 2) {
+            $0.weightKg = 47.5
+            $0.type = .failure
+            $0.rpe = 9
+        }
+        bench.tick(1, 2)
+        let extra = bench.tables[0].entering(last: bench.last["a"])
+        #expect(extra.id == SetRowID(workoutExerciseID: "we1", position: 3))
+        #expect(extra.entry.weightKg == 47.5)
+        #expect(extra.entry.type == .normal)
+        #expect(extra.entry.rpe == 0)
+        #expect(extra.previous?.weightKg == 50)
+        #expect(bench.tables[0].entering(last: nil).previous == nil)
+        #expect(bench.next == nil)
+    }
+
     @Test func targetsFollowReorderedExercises() {
         var bench = Bench([("a", 4), ("b", 2), ("a", 1)])
         bench.exercises = [bench.exercises[1], bench.exercises[0], bench.exercises[2]]

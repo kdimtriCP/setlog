@@ -29,6 +29,12 @@ public enum SetPlan {
         return done.map { planned(TemplateSet($0, kind: kind), source: .last, kind: kind, last: $0) }
     }
 
+    public static func count(item: TemplateItem?, last: LastSets?) -> Int? {
+        let planned = item?.sets.count ?? 0
+        let count = planned > 0 ? planned : last?.sets.count ?? 0
+        return count > 0 ? count : nil
+    }
+
     public static func previous(at index: Int, in sets: [WorkoutSet]) -> WorkoutSet? {
         sets.first { $0.position == index + 1 } ?? sets.last
     }

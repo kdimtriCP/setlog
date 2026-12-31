@@ -48,12 +48,14 @@ struct PhoneStoreTests {
         archived.archived = true
         var archivedTemplate = Fixtures.template("t-old", exerciseIDs: ["old"])
         archivedTemplate.archived = true
+        var finished = Fixtures.workout("w", startedAt: 1000)
+        finished.finishedAt = .init(seconds: 4600)
         try phone.applyPulled([
             Fixtures.upsert(.exercise(Fixtures.exercise("bench")), id: "e1", at: 1, serverSeq: 3),
             Fixtures.upsert(.exercise(archived), id: "e2", at: 1, serverSeq: 9),
             Fixtures.upsert(.template(Fixtures.template("t", exerciseIDs: ["bench"])), id: "e3", at: 1, serverSeq: 4),
             Fixtures.upsert(.template(archivedTemplate), id: "e4", at: 1, serverSeq: 5),
-            Fixtures.upsert(.workout(Fixtures.workout("w", startedAt: 1000)), id: "e5", at: 2, serverSeq: 6),
+            Fixtures.upsert(.workout(finished), id: "e5", at: 2, serverSeq: 6),
             Fixtures.upsert(.workoutExercise(Fixtures.workoutExercise("we1", workoutID: "w", exerciseID: "bench")), id: "e6", at: 2, serverSeq: 7),
             Fixtures.upsert(.workoutExercise(Fixtures.workoutExercise("we2", workoutID: "w", exerciseID: "old")), id: "e7", at: 2, serverSeq: 8),
             Fixtures.upsert(.set(Fixtures.set("s1", workoutExerciseID: "we1", position: 1, weightKg: 80)), id: "e8", at: 3, serverSeq: 1),

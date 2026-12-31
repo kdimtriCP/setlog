@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 import WTProto
 
-public enum ExerciseKind: Int, Sendable, CaseIterable {
+public enum ExerciseKind: Int, Sendable, CaseIterable, Codable {
     case weightReps = 1
     case bodyweightReps = 2
     case weightedBodyweight = 3
@@ -101,7 +101,9 @@ public struct TemplateItem: Sendable, Equatable {
     public var supersetGroup: Int
     public var notes: String
 
-    public var targetSets: Int { sets.count }
+    public var targetSets: Int {
+        sets.count
+    }
 
     public var targetReps: Int {
         (sets.first { $0.type == .normal } ?? sets.first)?.reps ?? 0
@@ -159,8 +161,8 @@ public struct Template: Sendable, Equatable, Identifiable {
     }
 }
 
-extension Exercise {
-    public init(_ proto: Setlog_V1_Exercise) throws {
+public extension Exercise {
+    init(_ proto: Setlog_V1_Exercise) throws {
         guard let kind = ExerciseKind(rawValue: proto.kind.rawValue) else {
             throw WatchStoreError.malformedProto("exercise \(proto.id): kind \(proto.kind.rawValue)")
         }
@@ -175,7 +177,7 @@ extension Exercise {
         )
     }
 
-    public var proto: Setlog_V1_Exercise {
+    var proto: Setlog_V1_Exercise {
         var proto = Setlog_V1_Exercise()
         proto.id = id
         proto.name = name
@@ -188,8 +190,8 @@ extension Exercise {
     }
 }
 
-extension TemplateSet {
-    public init(_ proto: Setlog_V1_TemplateSet) {
+public extension TemplateSet {
+    init(_ proto: Setlog_V1_TemplateSet) {
         self.init(
             type: SetType(rawValue: proto.type.rawValue) ?? .normal,
             weightKg: proto.weightKg,
@@ -199,7 +201,7 @@ extension TemplateSet {
         )
     }
 
-    public var proto: Setlog_V1_TemplateSet {
+    var proto: Setlog_V1_TemplateSet {
         var proto = Setlog_V1_TemplateSet()
         proto.type = Setlog_V1_SetType(rawValue: type.rawValue)!
         proto.weightKg = weightKg
@@ -210,8 +212,8 @@ extension TemplateSet {
     }
 }
 
-extension TemplateItem {
-    public init(_ proto: Setlog_V1_TemplateItem) {
+public extension TemplateItem {
+    init(_ proto: Setlog_V1_TemplateItem) {
         self.init(
             exerciseID: proto.exerciseID,
             position: Int(proto.position),
@@ -226,7 +228,7 @@ extension TemplateItem {
         }
     }
 
-    public var proto: Setlog_V1_TemplateItem {
+    var proto: Setlog_V1_TemplateItem {
         var proto = Setlog_V1_TemplateItem()
         proto.exerciseID = exerciseID
         proto.position = Int32(position)
@@ -240,8 +242,8 @@ extension TemplateItem {
     }
 }
 
-extension Template {
-    public init(_ proto: Setlog_V1_Template) {
+public extension Template {
+    init(_ proto: Setlog_V1_Template) {
         self.init(
             id: proto.id,
             name: proto.name,
@@ -251,7 +253,7 @@ extension Template {
         )
     }
 
-    public var proto: Setlog_V1_Template {
+    var proto: Setlog_V1_Template {
         var proto = Setlog_V1_Template()
         proto.id = id
         proto.name = name
@@ -278,12 +280,13 @@ enum Catalog {
                 try db.execute(
                     sql: """
                     INSERT INTO snapshot_template_items
-                        (template_id, position, exercise_id, target_sets, target_reps, rest_sec, superset_group, notes)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (template_id, position, exercise_id, target_sets, target_reps, rest_sec, superset_group, notes, sets)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     arguments: [
                         template.id, item.position, item.exerciseID, item.targetSets,
                         item.targetReps, item.restSec, item.supersetGroup, item.notes,
+                        Setlog_V1_TemplateItem.with { $0.sets = item.sets.map(\.proto) }.serializedData(),
                     ]
                 )
             }
@@ -336,7 +339,7 @@ enum Catalog {
             sql: "SELECT * FROM snapshot_template_items WHERE template_id = ? ORDER BY position",
             arguments: [id]
         ).map { item in
-            TemplateItem(
+            var templateItem = TemplateItem(
                 exerciseID: item["exercise_id"],
                 position: item["position"],
                 targetSets: item["target_sets"],
@@ -345,6 +348,10 @@ enum Catalog {
                 supersetGroup: item["superset_group"],
                 notes: item["notes"]
             )
+            if let bytes: Data = item["sets"] {
+                templateItem.sets = try Setlog_V1_TemplateItem(serializedBytes: bytes).sets.map { TemplateSet($0) }
+            }
+            return templateItem
         }
         return Template(id: id, name: row["name"], position: row["position"], items: items, archived: row["archived"])
     }
